@@ -1,16 +1,4 @@
-/**
- * Modèle Mongoose : User (client ou technicien)
- * GEOAS-15 — Création du modèle Users
- *
- * Champs :
- * - nom : nom de l'utilisateur
- * - email : e-mail unique, normalisé (lowercase + trim)
- * - password : mot de passe haché (bcrypt)
- * - role : 'client' | 'technicien'
- * - disponible : disponibilité du technicien (défaut false)
- * - location : GeoJSON Point [longitude, latitude]
- * - positionUpdatedAt : horodatage de la dernière mise à jour de position
- */
+ 
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
@@ -37,7 +25,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, "Le mot de passe est requis"],
       minlength: [8, "Le mot de passe doit contenir au moins 8 caractères"],
-      select: false, // ne pas renvoyer le mot de passe par défaut
+      select: false,  
     },
     role: {
       type: String,
@@ -82,15 +70,9 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-/**
- * Index géospatial 2dsphere sur location (requis pour les recherches de proximité).
- * Sera aussi utilisé par le modèle Interventions (GEOAS-17).
- */
+ 
 userSchema.index({ location: "2dsphere" });
-
-/**
- * Hash du mot de passe avant sauvegarde si modifié.
- */
+ 
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) {
     return next();
@@ -100,18 +82,12 @@ userSchema.pre("save", async function (next) {
   next();
 });
 
-/**
- * Compare un mot de passe candidat avec le hash stocké.
- * @param {string} candidatePassword
- * @returns {Promise<boolean>}
- */
+ 
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-/**
- * Omet le mot de passe de la sérialisation JSON.
- */
+ 
 userSchema.methods.toJSON = function () {
   const user = this.toObject();
   delete user.password;
