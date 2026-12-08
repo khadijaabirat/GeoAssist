@@ -1,0 +1,330 @@
+Énoncé du brief
+Contexte du projet
+Une entreprise spécialisée dans la maintenance d’équipements souhaite moderniser la gestion de ses interventions techniques.
+
+Actuellement, le suivi des demandes et la localisation des techniciens sont réalisés de manière manuelle, ce qui complique l'organisation des interventions et le suivi de leur avancement.
+
+Pour répondre à ce besoin, l'entreprise souhaite développer GeoAssist, une application web permettant aux clients de signaler des pannes sur des sites géolocalisés et aux techniciens de rechercher, prendre en charge et suivre les interventions à proximité.
+
+La plateforme doit faciliter la gestion des interventions, la géolocalisation, la communication entre les utilisateurs et le suivi des activités de maintenance.
+
+Le projet consiste à réaliser une application full stack avec React.js, Node.js, Express.js et MongoDB, en intégrant les bonnes pratiques de conception, de sécurité et de développement web.
+
+Le cahier des charges détaillé, comprenant les fonctionnalités, les règles métier, les contraintes techniques et les résultats attendus, est disponible dans les ressources du brief.
+
+Durée du projet : une semaine (35 heures).
+
+Modalités pédagogiques
+Durée : 35 heures, réparties sur 5 jours ouvrés.
+
+Organisation : travail individuel.
+
+Date d'assignation : 07/12/2026.
+
+Date limite de rendu : 11/12/2026 a 23:59
+
+Évaluation : soutenance individuelle de 45 minutes.
+
+Modalités d'évaluation
+L'évaluation se déroule sous forme d'une soutenance individuelle de 45 minutes, organisée en quatre parties.
+1. Présentation et démonstration — 10 minutes
+Présentation du contexte du projet, de l'organisation du travail et des principales fonctionnalités de l'application.
+Démonstration du parcours Client et du parcours Technicien, notamment la géolocalisation, la recherche des interventions proches, la prise en charge et la clôture d'une intervention.
+2. Analyse du code — 10 minutes
+Présentation de l'architecture frontend et backend, des modèles Mongoose, des services métier, de l'authentification, des contrôles d'accès et des fonctionnalités géospatiales.
+3. Mise en situation — 20 minutes
+Réalisation de cas d'usage proposés par l'évaluateur pour vérifier le fonctionnement de l'application, le respect des règles métier, la gestion des erreurs et la capacité à résoudre les problèmes.
+4. Code Review et questions techniques — 5 minutes
+Questions sur les choix techniques, la qualité du code, la structure des composants et des services, les agrégations MongoDB, les validations et les tests.
+L'évaluation prend en compte le comportement de l'application, la compréhension du code, l'autonomie et la capacité à justifier les solutions adoptées.
+Critères de performance
+1. **Planification et conception :**
+le projet est organisé dans Jira, les maquettes Figma sont cohérentes et les diagrammes UML représentent correctement les besoins et les données.
+2. **Architecture et qualité du code :**
+le frontend React et le backend Node.js/Express sont structurés, maintenables et respectent les bonnes pratiques de développement.
+3. **Authentification et sécurité :**
+les utilisateurs sont authentifiés avec JWT, les accès sont contrôlés selon les rôles et les données sont validées.
+4. **Fonctionnalités métier :**
+la gestion des sites, des secteurs et des interventions respecte les règles métier, les autorisations et les transitions de statut.
+5. **Géolocalisation :**
+les coordonnées sont enregistrées au format GeoJSON et la recherche de proximité utilise correctement les index `2dsphere` et `$geoNear`, avec des résultats filtrés et triés par distance.
+6. **Suivi et statistiques :**
+les notes, les historiques et les indicateurs par secteur sont correctement enregistrés, calculés et affichés.
+7. **Interface utilisateur :**
+les interfaces sont fonctionnelles, responsive et gèrent correctement les formulaires, la navigation, les chargements et les erreurs.
+8. **Tests et documentation :**
+les tests unitaires prévus sont exécutables et le README permet d'installer, de configurer et de tester l'application.
+9. **Présentation et autonomie :**
+l'apprenant présente son projet, explique ses choix techniques et démontre sa capacité à résoudre un problème pendant la soutenance.
+
+Livrables
+3 à rendre
+Lien GitHub contenant le frontend React et le backend Node.js/Express.
+Tableau Jira avec Epics, User Stories, Tasks et Sub-tasks.
+Maquette Figma des principales interfaces.
+
+Ressources
+Cahier des charges
+
+Cahier des charges — Brief croisées
+GeoAssist — Interventions techniques de proximité
+
+Contexte du projet
+Une entreprise assure la maintenance d’équipements chez ses clients. Lorsqu’une panne est signalée, les techniciens disponibles doivent pouvoir identifier les interventions proches de leur position. Les positions sont aujourd’hui communiquées par téléphone et le suivi des interventions se fait dans un tableur. L’entreprise veut centraliser ces informations et mesurer les délais d’intervention par secteur.
+
+Mission : Réaliser une application web permettant de localiser les interventions, de rechercher les demandes disponibles à proximité des techniciens et de suivre les interventions jusqu’à leur clôture.
+Durée de réalisation : 1 semaine (35 heures).
+Les fonctionnalités
+Authentification: Se connecter, accéder à l’espace de son rôle et se déconnecter.
+Secteurs : Les secteurs sont fournis à l’initialisation. Seuls les secteurs actifs peuvent être sélectionnés pour les nouveaux sites et signalements.
+Signalement  : Le client crée une intervention en sélectionnant un secteur actif et en plaçant le site sur la carte. Il peut ensuite filtrer et consulter les interventions.
+Position et disponibilité : Le technicien déclare sa disponibilité et enregistre sa dernière position depuis le navigateur ou la carte.
+Recherche et prise en charge : Le technicien recherche les interventions disponibles à proximité de sa position, en choisissant un rayon de recherche. Le système affiche jusqu’à cinq interventions, triées par distance croissante. Le technicien consulte les informations de chaque intervention et choisit celle qu’il souhaite prendre en charge
+Suivi terrain : Le technicien consulte ses interventions et peut les démarrer puis les terminer.
+Journal : Le client auteur et le technicien affecté consultent l’historique daté des statuts et peuvent ajouter des notes tant que l’intervention est ouverte.
+Tableau de bord : Le client consulte, par secteur et par période, le total de ses interventions, le nombre terminé et le délai moyen de résolution.
+Rôles, droits et règles métier 
+Rôle
+Parcours
+Client
+Se connecter, gérer ses sites, signaler une panne, suivre ses interventions, ajouter des notes et consulter les statistiques de ses sites par secteur.
+Technicien
+Se connecter, déclarer sa disponibilité, enregistrer sa position, rechercher une intervention à proximité, la prendre en charge, ajouter des notes, la démarrer et la clôturer.
+
+
+
+
+Règles métier 
+Comptes. Un nom, un e-mail unique normalisé, un mot de passe haché et un rôle client ou technicien. Le JWT identifie l’utilisateur. Le serveur déduit de la session les identifiants d’auteur et de propriétaire.
+Secteurs. Un secteur possède un code unique normalisé, un libellé et un état actif. Seuls les secteurs actifs peuvent être choisis pour un nouveau site ou recevoir un nouveau signalement. Les dossiers existants restent traitables et comptent dans les statistiques, même si le secteur est désactivé.
+Sites. Le client gère uniquement ses sites. Chaque site possède un nom, une adresse, un secteur et un point GeoJSON [longitude, latitude]. Dès le premier signalement, le point et le secteur sont figés. Le nom et l’adresse restent modifiables.
+Signalement et accès. Le client signale une panne sur un de ses sites en secteur actif et fournit un titre et une description. Le serveur enregistre l’auteur, la date et le statut initial. Le client accède à ses interventions et le technicien au détail de ses missions. Avant attribution, la recherche affiche uniquement les informations utiles, dont le nom du site, le secteur et la distance.
+Proximité et disponibilité. Le technicien démarre indisponible. Il renseigne sa position par le navigateur ou sur la carte. Le serveur enregistre le point et l’horodatage ensemble. Pour chercher ou prendre une demande, il faut être disponible, avoir une position et ne traiter aucune mission active. La recherche affiche jusqu’à cinq demandes ouvertes, de la plus proche à la plus éloignée, dans un rayon de 0,1 à 50 km à vol d’oiseau.
+Prise en charge et cycle de vie. Le client crée une demande « À prendre en charge ». Un technicien éligible la prend en charge et elle devient « Affectée ». Seul le technicien affecté peut ensuite la passer « En cours », puis « Terminée ». Le serveur revérifie l’éligibilité, le rayon et le statut lors de la prise en charge. Une seule demande concurrente aboutit pour une même intervention et un technicien ne peut avoir qu’une mission active. Une indisponibilité n’interrompt pas une mission déjà prise. La clôture enregistre sa date et libère le technicien. Une transition invalide renvoie 409.
+Journal. Le client auteur et le technicien affecté peuvent ajouter une note de 1 à 1 000 caractères avant la clôture. Le serveur renseigne l’auteur et la date. Le journal reste consultable après la clôture. Chaque transition réussie, y compris la création, enregistre l’acteur et la date dans la même écriture que le statut.
+Limites du parcours. L’inscription, le changement de rôle, la suppression des sites, l’abandon, le transfert et la réouverture d’une intervention sont hors périmètre.
+User stories et critères d’acceptation
+ID
+User story
+Critère observable
+US01
+En tant qu’utilisateur, je me connecte et me déconnecte.
+Un compte valide ouvre l’espace du rôle. Une session absente ou expirée exige une nouvelle connexion.
+US02
+En tant que client, je consulte les secteurs actifs et mes sites.
+Aucun site d’un autre client ne figure dans ma liste. Un secteur inactif ne figure pas dans le formulaire de création.
+US03
+En tant que client, je crée un site localisé.
+Le serveur rejette un point ou un secteur invalide et attribue le site au compte connecté.
+US04
+En tant que client, je modifie les informations de mon site.
+Le nom et l’adresse restent modifiables. Le point et le secteur sont figés dès le premier signalement.
+US05
+En tant que client, je signale une panne.
+Un site autorisé produit une intervention à prendre en charge. Un site d’un autre client est inaccessible.
+US06
+En tant que client, je retrouve mes signalements.
+Les filtres de statut et de secteur se combinent. Le détail présente le site, le statut et le journal.
+US07
+En tant que technicien, j’enregistre ma dernière position.
+La carte propose une saisie manuelle en cas de refus du navigateur. Le point et son horodatage sont enregistrés.
+US08
+En tant que technicien, je recherche des demandes proches.
+Le rayon exclut les sites trop éloignés. Les missions déjà prises sont absentes. Les résultats sont limités à cinq et triés par distance.
+US09
+En tant que technicien, je prends une demande.
+Je deviens le technicien affecté. Une seconde tentative concurrente est refusée et l’historique ne compte qu’une affectation.
+US10
+En tant que technicien, je consulte et traite mes missions.
+Je peux démarrer puis terminer ma mission. Une clôture avant démarrage est refusée.
+US11
+En tant que client ou technicien affecté, j’ajoute une observation.
+Le journal indique le texte, l’auteur et la date. Une note vide ou ajoutée après clôture est refusée.
+US12
+En tant que participant à une intervention, je consulte l’historique.
+Le journal retrace la création, la prise en charge, le démarrage et la clôture.
+US13
+En tant que client, je consulte mes indicateurs par secteur.
+Les interventions des autres clients sont exclues. Deux interventions clôturées après 30 et 90 minutes et une ouverte donnent un total de 3 et une moyenne de 60 minutes.
+
+Architecture et interfaces
+Front-end
+Développer une application React avec React Router et deux espaces distincts : Client et Technicien. Utiliser useState, useEffect et éventuellement Context API pour gérer les états et la session utilisateur. Intégrer une bibliothèque cartographique telle que Leaflet avec React Leaflet.
+La carte doit permettre :
+La sélection manuelle d’une position géographique.
+L’affichage des sites et des interventions sous forme de marqueurs.
+L’affichage de la position du technicien.
+La consultation des distances des interventions trouvées.
+Utiliser l’API navigator.geolocation pour récupérer la position du technicien et proposer une sélection manuelle en cas de refus d’autorisation. Traiter les états de chargement, les résultats vides, les erreurs et les messages de confirmation.
+Back-end
+Développer une API REST avec Node.js et Express. Organiser le projet en routes, contrôleurs, services, modèles et middlewares. Utiliser Mongoose pour la définition des schémas, des références, des validations et des index.
+Implémenter :
+Le hachage des mots de passe.
+L’authentification avec JWT.
+La protection des routes par rôle.
+La vérification de l’appartenance des ressources.
+La validation des données utilisateur.
+La gestion centralisée des erreurs.
+Utiliser les codes HTTP appropriés : 400, 401, 403, 404 et 409. Fournir un fichier .env.example, un script d’initialisation et des instructions de démarrage local.
+Modélisation des données
+Le projet repose sur quatre collections principales.
+Collection
+Données principales
+Users
+Nom, e-mail, mot de passe, rôle, disponibilité, localisation, date de mise à jour de la position.
+Secteurs
+Code, libellé, état actif.
+Sites
+Nom, adresse, client, secteur, localisation.
+Interventions
+Titre, description, client, site, secteur, technicien, localisation, statut, date de création, date de clôture.
+
+Les champs de disponibilité et de position dans la collection Users concernent les techniciens.
+Format GeoJSON obligatoire
+Les positions géographiques des sites, des techniciens et des interventions doivent être enregistrées au format localisation de type Point.
+Exemple :
+{
+    "type": "Point",
+    "coordinates": [-7.5898, 33.5731]
+}
+Les coordonnées doivent respecter l’ordre :
+[longitude, latitude]
+Le serveur doit valider le type de géométrie, le nombre de coordonnées et leurs bornes.
+Index géospatiaux
+L’utilisation d’un index MongoDB de type 2dsphere est obligatoire sur le champ géographique de la collection des interventions afin de permettre la recherche par proximité.
+Exemple de déclaration avec Mongoose :
+interventionSchema.index({ location: "2dsphere" });
+Des index géospatiaux supplémentaires peuvent être ajoutés aux autres collections selon les besoins. Les interventions doivent contenir une copie de la position du site afin de permettre l’exécution directe de la recherche géospatiale.
+Contrat d’API de référence
+Méthode et route
+Accès
+Entrées et résultats
+POST /api/auth/login
+Public
+E-mail et mot de passe. Retourne une session avec JWT.
+GET /api/auth/me
+Authentifié
+Identité, rôle et profil du compte courant.
+GET /api/secteurs
+Client
+Catalogue avec filtre facultatif sur les secteurs actifs.
+GET /api/sites
+Client
+Sites du compte connecté.
+POST /api/sites
+Client
+Nom, adresse, secteur actif et point GeoJSON.
+PATCH /api/sites/{id}
+Client propriétaire
+Modification des champs autorisés.
+GET /api/interventions
+Authentifié
+Interventions du client ou missions du technicien. Filtres applicables par statut et secteur.
+POST /api/interventions
+Client
+Titre, description et site autorisé. Renvoie 201.
+GET /api/interventions/proches
+Technicien disponible
+Rayon. Retourne jusqu’à cinq demandes avec une projection limitée.
+GET /api/interventions/{id}
+Client auteur ou technicien affecté
+Détail, notes et historique.
+PATCH /api/interventions/{id}/prise-en-charge
+Technicien disponible
+Rayon utilisé pour contrôler la proximité. Identité déduite de la session.
+PATCH /api/interventions/{id}/statut
+Technicien affecté
+Statut cible en_cours ou terminee.
+POST /api/interventions/{id}/notes
+Client auteur ou technicien affecté
+Texte. Renvoie 201.
+PATCH /api/techniciens/me/position
+Technicien
+Point GeoJSON et horodatage de la mise à jour.
+PATCH /api/techniciens/me/disponibilite
+Technicien
+Valeur booléenne de disponibilité.
+GET /api/statistiques/secteurs
+Client
+Bornes de période et indicateurs du client connecté.
+
+
+Agrégations obligatoires
+Les deux résultats doivent être produits par le framework d’agrégation de MongoDB.
+
+Proximité. À partir de la dernière position du technicien et d’un rayon choisi, afficher jusqu’à cinq interventions à prendre en charge, de la plus proche à la plus éloignée. L’apprenant doit :
+Utiliser des données au format GeoJSON.
+Exploiter un index 2dsphere.
+Utiliser $geoNear comme première étape du pipeline d’agrégation.
+Appliquer une distance maximale correspondant au rayon choisi.
+Exclure les interventions déjà affectées, en cours ou terminées.
+Limiter les résultats à cinq interventions.
+Convertir les distances obtenues en kilomètres.
+Pour chacune, renvoyer l’identifiant, le titre, le nom du site, le secteur et la distance à vol d’oiseau en kilomètres.
+Statistiques du client. Pour la période de signalement choisie, afficher par secteur le total des interventions du client connecté, le nombre d’interventions terminées et le délai moyen entre signalement et clôture, en minutes. Calculer la moyenne sur les interventions terminées. Sans clôture, afficher une moyenne non renseignée. Inclure les secteurs inactifs qui ont des interventions sur la période.
+
+Utiliser les étapes et opérateurs d’agrégation adaptés, notamment $match, $group, $avg et $project.
+Tests unitaires minimum
+Réaliser au minimum trois tests unitaires :
+Une prise en charge valide prépare la mise à jour du statut, du technicien et de l’entrée d’historique.
+Un technicien indisponible ou déjà occupé ne peut pas prendre une nouvelle intervention. Un test paramétré peut couvrir les deux entrées.
+Le technicien affecté ne peut clôturer une intervention encore au statut affecté.
+
+Utiliser Jest, Mocha ou un framework équivalent. Aucun seuil de couverture n’est imposé. Les agrégations sont vérifiées sur un vrai jeu de données pendant la recette.
+Jeu de données d’initialisation
+Fournir un script d’initialisation contenant au minimum :
+Deux comptes clients.
+Deux comptes techniciens.
+Trois secteurs.
+Six sites géolocalisés.
+Dix interventions avec différents statuts.
+Les coordonnées géographiques doivent permettre de vérifier les recherches avec différents rayons, le tri par distance, l’exclusion des interventions trop éloignées et l’isolation des données des clients.
+Modalités d’évaluation
+Une durée de 45 minutes, organisée comme suit :
+Présentation rapide (10 minutes) : Démonstration du contenu et des fonctionnalités principales de l’application.
+Analyse du code (10 minutes) : Montrez et expliquez le code source, en soulignant vos choix techniques.
+Mise en situation (20 minutes) : L’examinateur propose des cas d’usage pour tester votre application.
+Code Review et questions techniques (5 minutes).
+
+Livrables attendus
+Code source
+Lien GitHub de l’application.
+Code clair, modulaire et maintenable.
+Script d’initialisation de la base de données.
+Tests unitaires.
+Version fonctionnelle du MVP, exécutable localement.
+Documentation technique
+Fichier README.
+Description de l’architecture de l’application.
+Guide d’installation et de configuration.
+Description des modèles de données.
+Documentation des endpoints principaux.
+Explication des données GeoJSON et des index géospatiaux.
+Explication des deux agrégations MongoDB.
+Liste des dépendances externes utilisées et leur rôle.
+Gestion du projet
+Tableau JIRA contenant les Epics, User Stories, Tasks et Sub-tasks.
+Liaison entre JIRA et GitHub.
+Une maquette Figma des principales interfaces.
+Diagramme de classes UML.
+Diagramme de cas d’utilisation UML.
+Historique de commits respectant les conventions de nommage.
+Au moins une règle d’automatisation JIRA.
+Critères de performance
+Structure et organisation du projet.
+Nommage cohérent des dossiers et fichiers.
+Clarté et lisibilité du code.
+Respect des principes DRY et SRP.
+Validation efficace des entrées utilisateur.
+Gestion robuste des erreurs.
+Sécurisation de l’authentification et des accès.
+Utilisation correcte du format GeoJSON.
+Utilisation correcte des index géospatiaux 2dsphere.
+Exactitude de la recherche par proximité.
+Utilisation correcte de $geoNear.
+Maîtrise des pipelines d’agrégation MongoDB.
+Ergonomie de l’interface cartographique.
+Respect des règles métier.
+Qualité des tests et de la documentation.
+Organisation du travail et respect du délai de livraison.
+
