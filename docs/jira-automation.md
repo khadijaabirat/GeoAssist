@@ -95,7 +95,38 @@ Jira (board 171) cohérent.
 
 ---
 
-## 4. Point de vigilance : acteur de la règle
+## 4. Règle C — Assignation automatique des nouveaux tickets
+
+**Nom suggéré :** `GEOAS – Assigner automatiquement les nouveaux tickets`
+
+Le ticket GEOAS-5 couvre aussi l’**assignation automatique**. Objectif : ne
+laisser aucun ticket sans responsable.
+
+### Définition
+
+1. **Déclencheur** : *Création de work item* (ou *Un élément de travail est créé*)
+2. **Condition** : *Projet* = `GEOAS`
+   - Optionnel : **Assigné** est vide
+3. **Action** : *Assigner l’élément de travail*
+   - **Utilisateur** : `Abirat Khadija`
+     (ou **Responsable du projet** pour rester générique)
+
+### Variante pour les sous-tâches
+
+Pour que chaque sous-tâche reprenne l’assigné de son parent :
+
+1. **Déclencheur** : *Création de work item*
+2. **Condition** : **Type d’élément de travail** = `Sous-tâche`
+3. **Action** : *Assigner l’élément de travail*
+   - **Utilisateur** : valeur intelligente `{{issue.parent.assignee}}`
+
+> Une seule des deux variantes suffit. La variante « sous-tâche » est utile si
+> les parents sont déjà assignés ; la règle générale garantit qu’aucun ticket
+> ne reste orphelin.
+
+---
+
+## 5. Point de vigilance : acteur de la règle
 
 Une règle d’automatisation agit avec les droits de son **acteur**
 (*Détails de la règle → Acteur*). Pour que les transitions soient autorisées :
@@ -107,11 +138,12 @@ Une règle d’automatisation agit avec les droits de son **acteur**
 
 ---
 
-## 5. Vérification de bout en bout
+## 6. Vérification de bout en bout
 
 Après activation des deux règles, exécuter ce scénario :
 
 1. Créer un ticket de test `TEST – automatisation` avec deux sous-tâches.
+   → vérifier qu’il est **assigné automatiquement** (règle C).
 2. Passer la **sous-tâche 1** à `En cours`.
    → le parent doit passer à `En cours` (règle A).
 3. Passer la **sous-tâche 1** à `Terminé`.
@@ -126,7 +158,7 @@ La vérification peut aussi être faite via l’API REST Jira
 
 ---
 
-## 6. Rappel : smart commits GitHub
+## 7. Rappel : smart commits GitHub
 
 La convention de commit du projet est décrite dans
 [`docs/jira-github.md`](./jira-github.md) :
@@ -146,7 +178,7 @@ ci-dessus reste la solution fiable pour la propagation parent ↔ sous-tâches.
 
 ---
 
-## 7. Références
+## 8. Références
 
 - Documentation Atlassian — *Add conditions to an automation flow* :
   <https://support.atlassian.com/cloud-automation/docs/add-conditions-to-an-automation-rule/>
