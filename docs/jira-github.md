@@ -50,3 +50,9 @@ Format imposé :
 - En cas de panneau *Development* vide : vérifier dans **Jira → Paramètres →
   Applications → GitHub** que le dépôt `GeoAssist` est bien sélectionné et que
   les webhooks sont actifs.
+
+## 5. Automatisation des statuts
+
+La propagation automatique des statuts parent ↔ sous-tâches est décrite dans
+[`jira-automation.md`](./jira-automation.md) (règles A et B, procédure UI,
+acteur de la règle et scénario de vérification).
