@@ -1,14 +1,21 @@
+/**
+ * Routes d'authentification
+ * GEOAS-23 / GEOAS-24 / GEOAS-25 / GEOAS-26 — US01 Connexion & déconnexion
+ */
 const router = require("express").Router();
-const ApiError = require("../utils/ApiError");
+const { login, me } = require("../controllers/auth.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
 
-// Contrat CDC (implémentation prévue) :
-// POST /api/auth/login  -> GEOAS-24
-// GET  /api/auth/me     -> GEOAS-25
-// Expiration / déconnexion -> GEOAS-26
+/**
+ * POST /api/auth/login — Connexion (public)
+ * Normalise l'email, vérifie le mot de passe (bcrypt), génère un JWT.
+ */
+router.post("/login", login);
 
-// Garde-fou de scaffolding : à supprimer dès la première route réelle.
-router.use((req, res, next) => {
-  next(new ApiError(501, "Module auth non implémenté (GEOAS-24 à GEOAS-26)."));
-});
+/**
+ * GET /api/auth/me — Profil utilisateur connecté (authentifié)
+ * Retourne l'identité, le rôle et le profil courant sans le mot de passe.
+ */
+router.get("/me", authMiddleware, me);
 
 module.exports = router;
