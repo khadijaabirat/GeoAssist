@@ -1,21 +1,6 @@
-/**
- * Validateur GeoJSON Point réutilisable
- * GEOAS-18 — Validation des coordonnées géographiques
- *
- * Vérifie qu'une valeur respecte le format GeoJSON Point :
- * { type: 'Point', coordinates: [longitude, latitude] }
- * avec longitude ∈ [-180, 180] et latitude ∈ [-90, 90].
- *
- * Ces fonctions sont appelées dans les contrôleurs avant l'appel des services.
- */
-const ApiError = require("../utils/ApiError");
 
-/**
- * Valide un objet GeoJSON Point.
- * @param {any} value - Valeur à valider
- * @returns {boolean} true si valide
- * @throws {ApiError} 400 si invalide
- */
+const ApiError = require("../utils/ApiError");
+ 
 function validerGeoJSONPoint(value) {
   if (!value || typeof value !== "object") {
     throw ApiError.badRequest("La localisation doit être un objet GeoJSON Point");
@@ -47,13 +32,7 @@ function validerGeoJSONPoint(value) {
 
   return true;
 }
-
-/**
- * Valide un tableau de coordonnées [longitude, latitude] brut (sans enveloppe GeoJSON).
- * @param {any} coords - Tableau à valider
- * @returns {boolean} true si valide
- * @throws {ApiError} 400 si invalide
- */
+ 
 function validerCoordonnees(coords) {
   if (!Array.isArray(coords) || coords.length !== 2) {
     throw ApiError.badRequest(

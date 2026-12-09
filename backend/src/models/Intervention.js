@@ -1,11 +1,3 @@
-/**
- * Modèle Mongoose : Intervention
- * GEOAS-17 — Création du modèle Interventions
- *
- * Conforme au diagramme de classes UML (Option B) :
- * client et secteur sont récupérés via Site, pas stockés directement sur Intervention.
- * technicienId null avant prise en charge.
- */
 const mongoose = require("mongoose");
 
 const interventionSchema = new mongoose.Schema(
@@ -62,8 +54,7 @@ const interventionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
-      // null avant prise en charge (selon diagramme)
-    },
+     },
     dateCreation: {
       type: Date,
       default: Date.now,
@@ -115,14 +106,8 @@ const interventionSchema = new mongoose.Schema(
   }
 );
 
-/**
- * Index géospatial 2dsphere sur la localisation pour les recherches de proximité.
- */
+ 
 interventionSchema.index({ location: "2dsphere" });
-
-/**
- * Index fréquents pour les requêtes.
- */
 interventionSchema.index({ site: 1 });
 interventionSchema.index({ technicien: 1 });
 interventionSchema.index({ statut: 1 });

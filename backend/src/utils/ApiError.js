@@ -1,36 +1,39 @@
-/**
- * Erreur métier transportant un code HTTP.
- * Utilisée par les contrôleurs et le gestionnaire centralisé d'erreurs.
- */
-class ApiError extends Error {
-  constructor(statusCode, message, details = null) {
-    super(message);
-    this.name = "ApiError";
-    this.statusCode = statusCode;
-    this.details = details;
-    this.isOperational = true;
-    Error.captureStackTrace(this, this.constructor);
-  }
 
-  static badRequest(message = "Requête invalide", details = null) {
-    return new ApiError(400, message, details);
-  }
-
-  static unauthorized(message = "Authentification requise") {
-    return new ApiError(401, message);
-  }
-
-  static forbidden(message = "Accès refusé") {
-    return new ApiError(403, message);
-  }
-
-  static notFound(message = "Ressource introuvable") {
-    return new ApiError(404, message);
-  }
-
-  static conflict(message = "Conflit avec l'état actuel de la ressource") {
-    return new ApiError(409, message);
-  }
+function badRequest(message = "Requête invalide", details = null) {
+  const error = new Error(message);
+  error.statusCode = 400;
+  error.details = details;
+  return error;
 }
 
-module.exports = ApiError;
+function unauthorized(message = "Authentification requise") {
+  const error = new Error(message);
+  error.statusCode = 401;
+  return error;
+}
+
+function forbidden(message = "Accès refusé") {
+  const error = new Error(message);
+  error.statusCode = 403;
+  return error;
+}
+
+function notFound(message = "Ressource introuvable") {
+  const error = new Error(message);
+  error.statusCode = 404;
+  return error;
+}
+
+function conflict(message = "Conflit avec l'état actuel de la ressource") {
+  const error = new Error(message);
+  error.statusCode = 409;
+  return error;
+}
+
+module.exports = {
+  badRequest,
+  unauthorized,
+  forbidden,
+  notFound,
+  conflict
+};

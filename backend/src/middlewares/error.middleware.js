@@ -1,9 +1,5 @@
 const env = require("../config/env");
-
-/**
- * Gestionnaire centralisé des erreurs.
- * Normalise les erreurs Mongoose, JWT et métier en réponses JSON cohérentes.
- */
+ 
 function errorHandler(err, req, res, next) {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Erreur interne du serveur";

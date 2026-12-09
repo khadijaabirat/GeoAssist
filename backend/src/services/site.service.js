@@ -1,13 +1,12 @@
 const ApiError = require("../utils/ApiError");
-const Site = require("../models/Site");
+const siteRepository = require("../repositories/site.repository");
 const Secteur = require("../models/Secteur");
- 
+
 async function getSitesParClient(clientId) {
   if (!clientId) {
     throw ApiError.badRequest("Identifiant client requis");
   }
-
-  return Site.find({ client: clientId }).sort({ createdAt: -1 });
+  return siteRepository.findByClient(clientId);
 }
 
 async function creerSite(nom, adresse, clientId, secteurId, location) {
@@ -23,16 +22,34 @@ async function creerSite(nom, adresse, clientId, secteurId, location) {
     throw ApiError.badRequest("Ce secteur est désactivé et ne peut pas être sélectionné");
   }
 
-  const site = new Site({
+  return siteRepository.create({
     nom,
     adresse,
     client: clientId,
     secteur: secteurId,
     location,
   });
-
-  await site.save();
-  return site;
 }
 
-module.exports = { getSitesParClient, creerSite };
+async function modifierSite(siteId, clientId, nom, adresse) {
+  if (!siteId || !clientId) {
+    throw ApiError.badRequest("Identifiants requis");
+  }
+
+  const site = await siteRepository.findById(siteId);
+  if (!site) {
+    throw ApiError.notFound("Site introuvable");
+  }
+
+   if (site.client.toString() !== clientId) {
+    throw ApiError.forbidden("Vous n'êtes pas le propriétaire de ce site");
+  }
+
+   const updates = {};
+  if (nom) updates.nom = nom;
+  if (adresse) updates.adresse = adresse;
+
+  return siteRepository.update(siteId, updates);
+}
+
+module.exports = { getSitesParClient, creerSite, modifierSite };
