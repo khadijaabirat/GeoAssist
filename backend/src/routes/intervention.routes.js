@@ -1,8 +1,8 @@
 const router = require("express").Router();
-const ApiError = require("../utils/ApiError");
+const { creerIntervention } = require("../controllers/intervention.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
+const { roleGuard } = require("../middlewares/role.middleware");
  
-router.use((req, res, next) => {
-  next(new ApiError(501, "Module interventions non implémenté (GEOAS-39 à GEOAS-62)."));
-});
+router.post("/",authMiddleware,roleGuard(["client"]),creerIntervention);
 
 module.exports = router;
