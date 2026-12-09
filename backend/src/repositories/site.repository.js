@@ -15,7 +15,8 @@ async function create(data) {
 }
  
 async function update(siteId, updates) {
-  return Site.findByIdAndUpdate(siteId, updates, { new: true, runValidators: true });
+  return Site.findByIdAndUpdate(siteId, updates, { 
+    new: true, runValidators: true });
 }
 
 module.exports = { findById, findByClient, create, update };
