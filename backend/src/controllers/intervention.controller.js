@@ -40,4 +40,16 @@ async function getInterventionById(req, res, next) {
   }
 }
 
-module.exports = { creerIntervention, getInterventions, getInterventionById };
+
+
+async function getInterventionsProches(req, res, next) {
+  try {
+    const interventions = await interventionService.getInterventionsProches(req.user, req.query);
+    res.json(interventions);
+  } catch (err) {
+    next(err);
+  }
+}
+
+
+module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches};

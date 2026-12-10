@@ -80,6 +80,33 @@ async function getInterventionById(id, user) {
   return intervention;
 }
 
+  
+async function getInterventionsProches(user, queryParams) {
+  if (user.role !== "technicien") {
+    throw ApiError.forbidden("Réservé aux techniciens");
+  }
+
+  if (!user.disponible) {
+    throw ApiError.forbidden("Vous devez déclarer votre disponibilité pour rechercher des interventions");
+  }
+
+  const { longitude, latitude, rayon } = queryParams;
+
+  if (!longitude || !latitude) {
+    throw ApiError.badRequest("Coordonnées du technicien requises (longitude, latitude)");
+  }
+
+  const lon = parseFloat(longitude);
+  const lat = parseFloat(latitude);
+
+  if (lon < -180 || lon > 180 || lat < -90 || lat > 90) {
+    throw ApiError.badRequest("Coordonnées invalides");
+  }
+
+   const distanceMax = rayon ? Math.min(parseFloat(rayon) * 1000, 50000) : 50000;
+
+  return interventionRepository.findProches(lon, lat, distanceMax);
+}
 
 
-module.exports = { creerIntervention, getInterventions, getInterventionById };
+module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches };

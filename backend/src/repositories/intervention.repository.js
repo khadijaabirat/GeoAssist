@@ -7,8 +7,12 @@ async function create(data) {
 }
 
 async function findById(id) {
-  return Intervention.findById(id);
+  return Intervention.findById(id)
+    .populate("site", "nom adresse")
+    .populate("technicien", "nom email");
 }
+
+
 async function findAll(filter = {}) {
   const { client, secteur, ...restFilter } = filter;
 
@@ -37,7 +41,52 @@ async function findAll(filter = {}) {
     .populate("technicien", "nom email")
     .sort({ createdAt: -1 });
 }
+ 
+async function findProches(longitude, latitude, distanceMax = 50000) {
+  const result = await Intervention.aggregate([
+    {
+      $geoNear: {
+        near: { type: "Point", coordinates: [longitude, latitude] },
+        distanceField: "distance",
+        maxDistance: distanceMax,
+        spherical: true,
+        query: {
+          statut: "a_prendre_en_charge",
+          technicien: null
+        }
+      }
+    },
+    {
+      $limit: 5
+    },
+    {
+      $lookup: {
+        from: "sites",
+        localField: "site",
+        foreignField: "_id",
+        as: "siteInfo"
+      }
+    },
+    {
+      $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true }
+    },
+    {
+      $project: {
+        _id: 1,
+        titre: 1,
+        description: 1,
+        statut: 1,
+        dateCreation: 1,
+        distance: 1,
+        site: { _id: "$siteInfo._id", nom: "$siteInfo.nom", adresse: "$siteInfo.adresse" },
+        location: 1
+      }
+    }
+  ]);
 
-module.exports = { create, findById, findAll };
+  return result;
+}
+
+module.exports = { create, findById, findAll,findProches };
 
  
