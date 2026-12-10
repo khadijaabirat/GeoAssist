@@ -1,23 +1,24 @@
 const ApiError = require("../utils/ApiError");
 const interventionRepository = require("../repositories/intervention.repository");
-const Site = require("../models/Site");
-const Secteur = require("../models/Secteur");
+const siteRepository = require("../repositories/site.repository");
+const secteurRepository= require("../repositories/secteur.repository");
+
 
 async function creerIntervention(clientId, siteId, titre, description) {
   if (!clientId || !siteId || !titre) {
     throw ApiError.badRequest("Client, site et titre sont requis");
   }
 
-  const site = await Site.findById(siteId);
+  const site = await siteRepository.findById(siteId);
   if (!site) {
     throw ApiError.notFound("Site introuvable");
   }
 
-  if (site.client.toString() !== clientId) {
+   if (site.client.toString() !== clientId) {
     throw ApiError.forbidden("Vous n'êtes pas le propriétaire de ce site");
   }
 
-   const secteur = await Secteur.findById(site.secteur);
+  const secteur = await secteurRepository.findById(site.secteur);
   if (!secteur || !secteur.actif) {
     throw ApiError.badRequest("Le secteur du site est inactif ou introuvable");
   }
@@ -29,16 +30,56 @@ async function creerIntervention(clientId, siteId, titre, description) {
     auteur: clientId
   }];
 
-  return interventionRepository.create({
-    site: siteId, 
+   return interventionRepository.create({
+    site: siteId,
     titre,
     description: description || "",
-    location: site.location,  
+    location: site.location,
     statut: "a_prendre_en_charge",
     historique,
     notes: []
   });
 }
 
-module.exports = { creerIntervention };
- 
+async function getInterventions(user, queryParams) {
+  const filter = {};
+
+  if (user.role === "client") {
+     filter.client = user._id;
+  } else if (user.role === "technicien") {
+    filter.technicien = user._id;
+  } else {
+    throw ApiError.forbidden("Rôle non autorisé");
+  }
+
+  if (queryParams.statut) {
+    filter.statut = queryParams.statut;
+    }
+
+   return interventionRepository.findAll(filter);
+}
+
+
+
+async function getInterventionById(id, user) {
+  const intervention = await interventionRepository.findById(id);
+  if (!intervention) {
+    throw ApiError.notFound("Intervention introuvable");
+  }
+
+   const site = await siteRepository.findById(intervention.site);
+
+  const isClientAuteur = user.role === "client" && site && site.client.toString() === user._id.toString();
+
+  const isTechnicienAffecte = user.role === "technicien" && intervention.technicien && intervention.technicien.toString() === user._id.toString();
+
+  if (!isClientAuteur && !isTechnicienAffecte) {
+    throw ApiError.forbidden("Vous n'avez pas accès à cette intervention");
+  }
+
+  return intervention;
+}
+
+
+
+module.exports = { creerIntervention, getInterventions, getInterventionById };

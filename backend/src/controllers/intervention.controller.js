@@ -8,11 +8,36 @@ async function creerIntervention(req, res, next) {
       siteId,
       titre,
       description
-    ); 
+    );
+    if(!intervention){
+      return res.status(400).json({ message: "Impossible de créer l'intervention" });
+    }
     res.status(201).json(intervention);
+    
   } catch (err) {
     next(err);
   }
 }
 
-module.exports = { creerIntervention };
+async function getInterventions(req, res, next) {
+  try {
+    const interventions = await interventionService.getInterventions(req.user, req.query);
+    res.statut(200).json(interventions);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getInterventionById(req, res, next) {
+  try {
+    const intervention = await interventionService.getInterventionById(req.params.id, req.user);
+    if(!intervention){
+      return res.status(404).json({ message: "Intervention introuvable" });
+    }
+    res.status(200).json(intervention);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { creerIntervention, getInterventions, getInterventionById };
