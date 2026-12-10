@@ -70,6 +70,16 @@ async function changerStatut(req, res, next) {
     next(err);
   }
 }
+ 
+async function ajouterNote(req, res, next) {
+  try {
+    const { contenu } = req.body;
+    const intervention = await interventionService.ajouterNote(req.user, req.params.id, contenu);
+    res.status(201).json(intervention);
+  } catch (err) {
+    next(err);
+  }
+}
 
 
-module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches,prendreEnCharge,changerStatut};
+module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches,prendreEnCharge,changerStatut,ajouterNote};

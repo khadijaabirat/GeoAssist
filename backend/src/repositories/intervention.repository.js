@@ -160,7 +160,17 @@ async function changerStatut(interventionId, technicienId, nouveauStatut) {
   ) .populate("site", "nom adresse")
     .populate("technicien", "nom email");
 }
+ 
 
-module.exports = { create, findById, findAll,findProches, findOne ,prendreEnCharge,hasActiveMission,changerStatut};
+
+async function ajouterNote(interventionId, note) {
+  return Intervention.findOneAndUpdate(
+    { _id: interventionId },
+    { $push: { notes: note } },
+    { new: true, runValidators: true }
+  ).populate("site", "nom adresse").populate("technicien", "nom email");
+}
+
+module.exports = { create, findById, findAll,findProches, findOne ,prendreEnCharge,hasActiveMission,changerStatut,ajouterNote};
 
  

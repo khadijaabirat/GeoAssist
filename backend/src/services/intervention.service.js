@@ -223,5 +223,44 @@ async function changerStatut(user, interventionId, nouveauStatut) {
 
   return resultat;
 }
+ 
+ 
+ 
+async function ajouterNote(user, interventionId, contenu) {
+  if (!contenu || contenu.trim().length === 0) {
+    throw ApiError.badRequest("Le contenu de la note est requis");
+  }
 
-module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge,changerStatut };
+  if (contenu.length > 1000) {
+    throw ApiError.badRequest("La note ne peut pas dépasser 1000 caractères");
+  }
+
+  const intervention = await interventionRepository.findById(interventionId);
+  if (!intervention) {
+    throw ApiError.notFound("Intervention introuvable");
+  } 
+
+  const site = await siteRepository.findById(intervention.site);
+  const isClientAuteur = user.role === "client" && site && site.client.toString() === user._id.toString();
+
+  const isTechnicienAffecte = user.role === "technicien" && intervention.technicien && intervention.technicien.toString() === user._id.toString();
+
+  if (!isClientAuteur && !isTechnicienAffecte) {
+    throw ApiError.forbidden("Vous n'avez pas accès à cette intervention");
+  }
+
+   if (intervention.statut === "terminee") {
+    throw ApiError.badRequest("Impossible d'ajouter une note à une intervention terminée");
+  }
+
+  const note = {
+    auteur: user._id,
+    contenu: contenu.trim(),
+    date: new Date()
+  };
+
+  return interventionRepository.ajouterNote(interventionId, note);
+}
+
+
+module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge,changerStatut , ajouterNote};
