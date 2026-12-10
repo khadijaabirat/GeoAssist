@@ -61,4 +61,15 @@ async function prendreEnCharge(req, res, next) {
 }
 
 
-module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches,prendreEnCharge};
+async function changerStatut(req, res, next) {
+  try {
+    const { statut } = req.body;
+    const intervention = await interventionService.changerStatut(req.user, req.params.id, statut);
+    res.json(intervention);
+  } catch (err) {
+    next(err);
+  }
+}
+
+
+module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches,prendreEnCharge,changerStatut};

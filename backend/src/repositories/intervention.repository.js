@@ -125,6 +125,42 @@ async function hasActiveMission(technicienId) {
     }
   });
 }
-module.exports = { create, findById, findAll,findProches, findOne ,prendreEnCharge,hasActiveMission};
+ 
+async function changerStatut(interventionId, technicienId, nouveauStatut) {
+  const filtre = {
+    _id: interventionId,
+    technicien: technicienId
+  };
+
+   if (nouveauStatut === "en_cours") {
+    filtre.statut = "affectee";
+  } else if (nouveauStatut === "terminee") {
+    filtre.statut = "en_cours";
+  }
+
+  const update = {
+    $set: {
+      statut: nouveauStatut
+    },
+    $push: {
+      historique: {
+        statut: nouveauStatut,
+        date: new Date(),
+        auteur: technicienId
+      }
+    }
+  };
+
+  if (nouveauStatut === "terminee") {
+    update.$set.dateCloture = new Date();
+  }
+
+  return Intervention.findOneAndUpdate(filtre,update,
+    { new: true, runValidators: true }
+  ) .populate("site", "nom adresse")
+    .populate("technicien", "nom email");
+}
+
+module.exports = { create, findById, findAll,findProches, findOne ,prendreEnCharge,hasActiveMission,changerStatut};
 
  

@@ -2,8 +2,7 @@ const ApiError = require("../utils/ApiError");
 const interventionRepository = require("../repositories/intervention.repository");
 const siteRepository = require("../repositories/site.repository");
 const secteurRepository= require("../repositories/secteur.repository");
-const Intervention= require("../models/Intervention");
-
+   
 async function creerIntervention(clientId, siteId, titre, description) {
   if (!clientId || !siteId || !titre) {
     throw ApiError.badRequest("Client, site et titre sont requis");
@@ -167,4 +166,62 @@ async function prendreEnCharge(user, interventionId, rayonKm = 50) {
   return intervention;
 }
 
-module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge };
+async function changerStatut(user, interventionId, nouveauStatut) {
+  if (user.role !== "technicien") {
+    throw ApiError.forbidden("Réservé aux techniciens");
+  }
+
+  const statutsAutorises = ["en_cours", "terminee"];
+
+  if (!statutsAutorises.includes(nouveauStatut)) {
+    throw ApiError.badRequest(
+      "Statut non autorisé (en_cours ou terminee)"
+    );
+  }
+
+  const intervention = await interventionRepository.findById(interventionId);
+
+  if (!intervention) {
+    throw ApiError.notFound("Intervention introuvable");
+  }
+
+  if (intervention.technicien.toString() !== user._id.toString()) {
+    throw ApiError.forbidden(
+      "Vous n'êtes pas le technicien affecté à cette intervention"
+    );
+  }
+
+  if (
+    nouveauStatut === "en_cours" &&
+    intervention.statut !== "affectee"
+  ) {
+    throw ApiError.conflict(
+      "Impossible de démarrer : l'intervention doit être affectée"
+    );
+  }
+
+  if (
+    nouveauStatut === "terminee" &&
+    intervention.statut !== "en_cours"
+  ) {
+    throw ApiError.conflict(
+      "Impossible de terminer : l'intervention doit être en cours"
+    );
+  }
+
+  const resultat = await interventionRepository.changerStatut(
+    interventionId,
+    user._id,
+    nouveauStatut
+  );
+
+  if (!resultat) {
+    throw ApiError.conflict(
+      "Le statut a changé ou la transition n'est plus autorisée"
+    );
+  }
+
+  return resultat;
+}
+
+module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge,changerStatut };
