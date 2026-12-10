@@ -50,6 +50,15 @@ async function getInterventionsProches(req, res, next) {
     next(err);
   }
 }
+ 
+async function prendreEnCharge(req, res, next) {
+  try {
+    const intervention = await interventionService.prendreEnCharge(req.user, req.params.id);
+    res.status(200).json(intervention);
+  } catch (err) {
+    next(err);
+  }
+}
 
 
-module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches};
+module.exports = { creerIntervention, getInterventions, getInterventionById ,getInterventionsProches,prendreEnCharge};

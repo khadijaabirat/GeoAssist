@@ -2,7 +2,7 @@ const ApiError = require("../utils/ApiError");
 const interventionRepository = require("../repositories/intervention.repository");
 const siteRepository = require("../repositories/site.repository");
 const secteurRepository= require("../repositories/secteur.repository");
-
+const Intervention= require("../models/Intervention");
 
 async function creerIntervention(clientId, siteId, titre, description) {
   if (!clientId || !siteId || !titre) {
@@ -89,10 +89,11 @@ async function getInterventionsProches(user, queryParams) {
   if (!user.disponible) {
     throw ApiError.forbidden("Vous devez déclarer votre disponibilité pour rechercher des interventions");
   }
-  const missionActive = await interventionRepository.findOne(user._id);
+ const missionActive =
+    await interventionRepository.hasActiveMission(user._id);
 
   if (missionActive) {
-    throw ApiError.forbidden(
+    throw ApiError.conflict(
       "Vous avez déjà une intervention active"
     );
   }
@@ -121,4 +122,49 @@ async function getInterventionsProches(user, queryParams) {
 }
 
 
-module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches };
+async function prendreEnCharge(user, interventionId, rayonKm = 50) {
+  if (user.role !== "technicien") {
+    throw ApiError.forbidden("Réservé aux techniciens");
+  }
+  if (!user.disponible) {
+    throw ApiError.forbidden("Vous devez déclarer votre disponibilité");
+  }
+   const missionActive =
+    await interventionRepository.hasActiveMission(user._id);
+
+  if (missionActive) {
+    throw ApiError.conflict(
+      "Vous avez déjà une intervention active"
+    );
+  }
+   if (!user.location || !user.location.coordinates || user.location.coordinates.length !== 2  ) {
+    throw ApiError.badRequest("Position du technicien introuvable");
+  }
+
+  if (!Number.isFinite(rayonKm) || rayonKm < 0.1 || rayonKm > 50 ) {
+    throw ApiError.badRequest("Rayon invalide");
+  }
+  const interventions = await getInterventionsProches(user, {
+    rayon: rayonKm
+  });
+    const interventionExiste = interventions.some((intervention) =>intervention._id.toString() === interventionId.toString());
+
+  if (!interventionExiste) {
+    throw ApiError.conflict(
+      "Cette intervention ne figure plus parmi les interventions disponibles à proximité"
+    );
+  }
+  const intervention =await interventionRepository.prendreEnCharge(
+      interventionId,
+      user._id, 
+    );
+
+  if (!intervention) {
+    throw ApiError.conflict("Intervention introuvable, déjà prise en charge ou hors rayon"
+    );
+  }
+
+  return intervention;
+}
+
+module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge };

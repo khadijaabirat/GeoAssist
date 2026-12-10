@@ -91,7 +91,40 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
 
   return result;
 }
-
-module.exports = { create, findById, findAll,findProches, findOne };
+ 
+async function prendreEnCharge(interventionId, technicienId) {
+ 
+  return Intervention.findOneAndUpdate(
+    {  _id: interventionId,
+      statut: "a_prendre_en_charge",
+      technicien: null
+    },
+    {
+      $set: {
+        technicien: technicienId,
+        statut: "affectee"
+      },
+      $push: {
+        historique: {
+          statut: "affectee",
+          date: new Date(),
+          auteur: technicienId
+        }
+      }
+    },
+    { new: true, runValidators: true }
+  )
+    .populate("site", "nom adresse")
+    .populate("technicien", "nom email");
+}
+async function hasActiveMission(technicienId) {
+  return Intervention.exists({
+    technicien: technicienId,
+    statut: {
+      $in: ["affectee", "en_cours"]
+    }
+  });
+}
+module.exports = { create, findById, findAll,findProches, findOne ,prendreEnCharge,hasActiveMission};
 
  
