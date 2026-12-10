@@ -1,8 +1,8 @@
 const router = require("express").Router();
-const ApiError = require("../utils/ApiError");
+const { getStatsParSecteur } = require("../controllers/statistique.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
+const { roleGuard } = require("../middlewares/role.middleware");
  
-router.use((req, res, next) => {
-  next(new ApiError(501, "Module statistiques non implémenté (GEOAS-64 à GEOAS-66)."));
-});
+router.get("/secteurs",authMiddleware,roleGuard(["client"]),getStatsParSecteur);
 
 module.exports = router;
