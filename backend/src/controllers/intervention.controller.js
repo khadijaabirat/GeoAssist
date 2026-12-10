@@ -45,7 +45,7 @@ async function getInterventionById(req, res, next) {
 async function getInterventionsProches(req, res, next) {
   try {
     const interventions = await interventionService.getInterventionsProches(req.user, req.query);
-    res.json(interventions);
+    res.status(200).json(interventions);
   } catch (err) {
     next(err);
   }

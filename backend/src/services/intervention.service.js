@@ -89,21 +89,33 @@ async function getInterventionsProches(user, queryParams) {
   if (!user.disponible) {
     throw ApiError.forbidden("Vous devez déclarer votre disponibilité pour rechercher des interventions");
   }
+  const missionActive = await interventionRepository.findOne(user._id);
 
+  if (missionActive) {
+    throw ApiError.forbidden(
+      "Vous avez déjà une intervention active"
+    );
+  }
   const { longitude, latitude, rayon } = queryParams;
 
-  if (!longitude || !latitude) {
+  if (longitude === undefined || latitude === undefined) {
     throw ApiError.badRequest("Coordonnées du technicien requises (longitude, latitude)");
   }
 
-  const lon = parseFloat(longitude);
-  const lat = parseFloat(latitude);
+    const lon = Number(longitude);
+  const lat = Number(latitude);
 
   if (lon < -180 || lon > 180 || lat < -90 || lat > 90) {
     throw ApiError.badRequest("Coordonnées invalides");
   }
 
-   const distanceMax = rayon ? Math.min(parseFloat(rayon) * 1000, 50000) : 50000;
+    const rayonKm = rayon === undefined ? 50 : Number(rayon);
+
+  if (!Number.isFinite(rayonKm) || rayonKm < 0.1 || rayonKm > 50) {
+    throw ApiError.badRequest("Le rayon doit être compris entre 0.1 et 50 km");
+  }
+
+  const distanceMax = rayonKm * 1000;
 
   return interventionRepository.findProches(lon, lat, distanceMax);
 }

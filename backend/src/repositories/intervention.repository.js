@@ -7,12 +7,17 @@ async function create(data) {
 }
 
 async function findById(id) {
-  return Intervention.findById(id)
+  return await Intervention.findById(id)
     .populate("site", "nom adresse")
     .populate("technicien", "nom email");
 }
-
-
+async function findOne(id){
+  return await interventionRepository.findOne({
+    technicien: id,
+    statut: { $in: ["affectee", "en_cours"] }
+  });
+}
+ 
 async function findAll(filter = {}) {
   const { client, secteur, ...restFilter } = filter;
 
@@ -77,8 +82,8 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
         description: 1,
         statut: 1,
         dateCreation: 1,
-        distance: 1,
-        site: { _id: "$siteInfo._id", nom: "$siteInfo.nom", adresse: "$siteInfo.adresse" },
+        distance: {  $divide: ["$distance", 1000]},
+        site: { _id: "$siteInfo._id", nom: "$siteInfo.nom", adresse: "$siteInfo.adresse",secteur: "$siteInfo.secteur"},
         location: 1
       }
     }
@@ -87,6 +92,6 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
   return result;
 }
 
-module.exports = { create, findById, findAll,findProches };
+module.exports = { create, findById, findAll,findProches, findOne };
 
  
