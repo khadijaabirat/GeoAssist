@@ -1,8 +1,9 @@
 const router = require("express").Router();
-const ApiError = require("../utils/ApiError");
+const { enregistrerPosition, declarerDisponibilite } = require("../controllers/technicien.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
+const { roleGuard } = require("../middlewares/role.middleware");
  
-router.use((req, res, next) => {
-  next(new ApiError(501, "Module techniciens non implémenté (GEOAS-45 / GEOAS-46)."));
-});
+router.patch("/me/position",authMiddleware,roleGuard(["technicien"]),enregistrerPosition);
+router.patch("/me/disponibilite",authMiddleware,roleGuard(["technicien"]),declarerDisponibilite);
 
 module.exports = router;
