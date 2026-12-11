@@ -1,10 +1,9 @@
 const ApiError = require("../utils/ApiError");
 const technicienRepository = require("../repositories/technicien.repository");
- 
+const { validerGeoJSONPoint } = require("../validators/geo.validator");
+
 async function enregistrerPosition(technicienId, location) {
-  if (!location || !location.type || !location.coordinates) {
-    throw ApiError.badRequest("Localisation GeoJSON requise");
-  }
+  validerGeoJSONPoint(location);
 
   const technicien = await technicienRepository.updatePosition(technicienId, location);
   if (!technicien) {

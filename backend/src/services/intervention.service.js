@@ -1,11 +1,57 @@
 const ApiError = require("../utils/ApiError");
 const interventionRepository = require("../repositories/intervention.repository");
 const siteRepository = require("../repositories/site.repository");
-const secteurRepository= require("../repositories/secteur.repository");
-   
+const secteurRepository = require("../repositories/secteur.repository");
+const technicienRepository = require("../repositories/technicien.repository");
+const {validerGeoJSONPoint,validerCoordonnees,} = require("../validators/geo.validator");
+
+function refId(ref) {
+  if (!ref) {
+    return null;
+  }
+  if (typeof ref === "object" && ref._id) {
+    return ref._id.toString();
+  }
+  return ref.toString();
+}
+
+function normaliserRayon(valeur) {
+  const rayon = valeur === undefined || valeur === null || valeur === "" ? 50 : Number(valeur);
+
+  if (!Number.isFinite(rayon) || rayon < 0.1 || rayon > 50) {
+    throw ApiError.badRequest("Le rayon doit être compris entre 0,1 et 50 km");
+  }
+
+  return rayon;
+}
+
+function getCoordonneesTechnicien(user) {
+  const coordinates = user.location && user.location.coordinates;
+
+  if (!Array.isArray(coordinates) || coordinates.length !== 2) {
+    throw ApiError.badRequest(
+      "Position du technicien introuvable : enregistrez votre position avant de continuer"
+    );
+  }
+
+  const coordonnees = coordinates.map(Number);
+  validerCoordonnees(coordonnees);
+
+  return coordonnees;
+}
+
+async function estClientProprietaire(intervention, userId) {
+  if (intervention.client) {
+    return refId(intervention.client) === userId.toString();
+  }
+
+  const site = await siteRepository.findById(intervention.site);
+  return Boolean(site && site.client && site.client.toString() === userId.toString());
+}
+
 async function creerIntervention(clientId, siteId, titre, description) {
-  if (!clientId || !siteId || !titre) {
-    throw ApiError.badRequest("Client, site et titre sont requis");
+  if (!clientId || !siteId || !titre || !description || !String(description).trim()) {
+    throw ApiError.badRequest("Client, site, titre et description sont requis");
   }
 
   const site = await siteRepository.findById(siteId);
@@ -13,7 +59,9 @@ async function creerIntervention(clientId, siteId, titre, description) {
     throw ApiError.notFound("Site introuvable");
   }
 
-   if (site.client.toString() !== clientId) {
+  validerGeoJSONPoint(site.location);
+
+  if (site.client.toString() !== clientId.toString()) {
     throw ApiError.forbidden("Vous n'êtes pas le propriétaire de ce site");
   }
 
@@ -23,28 +71,32 @@ async function creerIntervention(clientId, siteId, titre, description) {
   }
 
   const now = new Date();
-  const historique = [{
-    statut: "a_prendre_en_charge",
-    date: now,
-    auteur: clientId
-  }];
+  const historique = [
+    {
+      statut: "a_prendre_en_charge",
+      date: now,
+      auteur: clientId,
+    },
+  ];
 
-   return interventionRepository.create({
+  return interventionRepository.create({
+    titre: String(titre).trim(),
+    description: String(description).trim(),
+    client: clientId,
     site: siteId,
-    titre,
-    description: description || "",
+    secteur: site.secteur,
     location: site.location,
     statut: "a_prendre_en_charge",
     historique,
-    notes: []
+    notes: [],
   });
 }
 
-async function getInterventions(user, queryParams) {
+async function getInterventions(user, queryParams = {}) {
   const filter = {};
 
   if (user.role === "client") {
-     filter.client = user._id;
+    filter.client = user._id;
   } else if (user.role === "technicien") {
     filter.technicien = user._id;
   } else {
@@ -53,12 +105,14 @@ async function getInterventions(user, queryParams) {
 
   if (queryParams.statut) {
     filter.statut = queryParams.statut;
-    }
+  }
 
-   return interventionRepository.findAll(filter);
+  if (queryParams.secteur) {
+    filter.secteur = queryParams.secteur;
+  }
+
+  return interventionRepository.findAll(filter);
 }
-
-
 
 async function getInterventionById(id, user) {
   const intervention = await interventionRepository.findById(id);
@@ -66,11 +120,11 @@ async function getInterventionById(id, user) {
     throw ApiError.notFound("Intervention introuvable");
   }
 
-   const site = await siteRepository.findById(intervention.site);
+  const isClientAuteur =
+    user.role === "client" && (await estClientProprietaire(intervention, user._id));
 
-  const isClientAuteur = user.role === "client" && site && site.client.toString() === user._id.toString();
-
-  const isTechnicienAffecte = user.role === "technicien" && intervention.technicien && intervention.technicien.toString() === user._id.toString();
+  const isTechnicienAffecte =
+    user.role === "technicien" && refId(intervention.technicien) === user._id.toString();
 
   if (!isClientAuteur && !isTechnicienAffecte) {
     throw ApiError.forbidden("Vous n'avez pas accès à cette intervention");
@@ -79,91 +133,79 @@ async function getInterventionById(id, user) {
   return intervention;
 }
 
-  
-async function getInterventionsProches(user, queryParams) {
+async function getInterventionsProches(user, queryParams = {}) {
   if (user.role !== "technicien") {
     throw ApiError.forbidden("Réservé aux techniciens");
   }
 
   if (!user.disponible) {
-    throw ApiError.forbidden("Vous devez déclarer votre disponibilité pour rechercher des interventions");
-  }
- const missionActive =
-    await interventionRepository.hasActiveMission(user._id);
-
-  if (missionActive) {
-    throw ApiError.conflict(
-      "Vous avez déjà une intervention active"
+    throw ApiError.forbidden(
+      "Vous devez déclarer votre disponibilité pour rechercher des interventions"
     );
   }
-  const { longitude, latitude, rayon } = queryParams;
 
-  if (longitude === undefined || latitude === undefined) {
-    throw ApiError.badRequest("Coordonnées du technicien requises (longitude, latitude)");
+  const missionActive = await interventionRepository.hasActiveMission(user._id);
+  if (missionActive) {
+    throw ApiError.conflict("Vous avez déjà une intervention active");
   }
 
-    const lon = Number(longitude);
-  const lat = Number(latitude);
+  const [longitude, latitude] = getCoordonneesTechnicien(user);
+  const rayonKm = normaliserRayon(queryParams.rayon);
 
-  if (lon < -180 || lon > 180 || lat < -90 || lat > 90) {
-    throw ApiError.badRequest("Coordonnées invalides");
-  }
-
-    const rayonKm = rayon === undefined ? 50 : Number(rayon);
-
-  if (!Number.isFinite(rayonKm) || rayonKm < 0.1 || rayonKm > 50) {
-    throw ApiError.badRequest("Le rayon doit être compris entre 0.1 et 50 km");
-  }
-
-  const distanceMax = rayonKm * 1000;
-
-  return interventionRepository.findProches(lon, lat, distanceMax);
+  return interventionRepository.findProches(longitude, latitude, rayonKm * 1000);
 }
 
-
-async function prendreEnCharge(user, interventionId, rayonKm = 50) {
+async function prendreEnCharge(user, interventionId, rayonKm) {
   if (user.role !== "technicien") {
     throw ApiError.forbidden("Réservé aux techniciens");
   }
   if (!user.disponible) {
     throw ApiError.forbidden("Vous devez déclarer votre disponibilité");
   }
-   const missionActive =
-    await interventionRepository.hasActiveMission(user._id);
 
-  if (missionActive) {
-    throw ApiError.conflict(
-      "Vous avez déjà une intervention active"
-    );
-  }
-   if (!user.location || !user.location.coordinates || user.location.coordinates.length !== 2  ) {
-    throw ApiError.badRequest("Position du technicien introuvable");
+  const [longitude, latitude] = getCoordonneesTechnicien(user);
+  const rayon = normaliserRayon(rayonKm);
+
+  const verrou = await technicienRepository.acquerirVerrouMission(user._id);
+  if (!verrou) {
+    throw ApiError.conflict("Vous avez déjà une intervention active");
   }
 
-  if (!Number.isFinite(rayonKm) || rayonKm < 0.1 || rayonKm > 50 ) {
-    throw ApiError.badRequest("Rayon invalide");
-  }
-  const interventions = await getInterventionsProches(user, {
-    rayon: rayonKm
-  });
-    const interventionExiste = interventions.some((intervention) =>intervention._id.toString() === interventionId.toString());
+  try {
+    const missionActive = await interventionRepository.hasActiveMission(user._id);
+    if (missionActive) {
+      throw ApiError.conflict("Vous avez déjà une intervention active");
+    }
 
-  if (!interventionExiste) {
-    throw ApiError.conflict(
-      "Cette intervention ne figure plus parmi les interventions disponibles à proximité"
-    );
-  }
-  const intervention =await interventionRepository.prendreEnCharge(
+    const dansRayon = await interventionRepository.estDansRayon(
       interventionId,
-      user._id, 
+      longitude,
+      latitude,
+      rayon * 1000
     );
 
-  if (!intervention) {
-    throw ApiError.conflict("Intervention introuvable, déjà prise en charge ou hors rayon"
+    if (!dansRayon) {
+      throw ApiError.conflict(
+        "Cette intervention ne figure plus parmi les interventions disponibles à proximité"
+      );
+    }
+
+    const intervention = await interventionRepository.prendreEnCharge(
+      interventionId,
+      user._id
     );
+
+    if (!intervention) {
+      throw ApiError.conflict(
+        "Intervention introuvable, déjà prise en charge ou hors rayon"
+      );
+    }
+
+    return intervention;
+  } catch (err) {
+    await technicienRepository.libererVerrouMission(user._id);
+    throw err;
   }
-
-  return intervention;
 }
 
 async function changerStatut(user, interventionId, nouveauStatut) {
@@ -174,15 +216,19 @@ async function changerStatut(user, interventionId, nouveauStatut) {
   const statutsAutorises = ["en_cours", "terminee"];
 
   if (!statutsAutorises.includes(nouveauStatut)) {
-    throw ApiError.badRequest(
-      "Statut non autorisé (en_cours ou terminee)"
-    );
+    throw ApiError.badRequest("Statut non autorisé (en_cours ou terminee)");
   }
 
-  const intervention = await interventionRepository.findById(interventionId);
+  const intervention = await interventionRepository.findByIdRaw(interventionId);
 
   if (!intervention) {
     throw ApiError.notFound("Intervention introuvable");
+  }
+
+  if (!intervention.technicien) {
+    throw ApiError.forbidden(
+      "Aucun technicien n'est affecté à cette intervention"
+    );
   }
 
   if (intervention.technicien.toString() !== user._id.toString()) {
@@ -191,19 +237,13 @@ async function changerStatut(user, interventionId, nouveauStatut) {
     );
   }
 
-  if (
-    nouveauStatut === "en_cours" &&
-    intervention.statut !== "affectee"
-  ) {
+  if (nouveauStatut === "en_cours" && intervention.statut !== "affectee") {
     throw ApiError.conflict(
       "Impossible de démarrer : l'intervention doit être affectée"
     );
   }
 
-  if (
-    nouveauStatut === "terminee" &&
-    intervention.statut !== "en_cours"
-  ) {
+  if (nouveauStatut === "terminee" && intervention.statut !== "en_cours") {
     throw ApiError.conflict(
       "Impossible de terminer : l'intervention doit être en cours"
     );
@@ -221,11 +261,13 @@ async function changerStatut(user, interventionId, nouveauStatut) {
     );
   }
 
+  if (nouveauStatut === "terminee") {
+    await technicienRepository.libererVerrouMission(user._id);
+  }
+
   return resultat;
 }
- 
- 
- 
+
 async function ajouterNote(user, interventionId, contenu) {
   if (!contenu || contenu.trim().length === 0) {
     throw ApiError.badRequest("Le contenu de la note est requis");
@@ -235,32 +277,43 @@ async function ajouterNote(user, interventionId, contenu) {
     throw ApiError.badRequest("La note ne peut pas dépasser 1000 caractères");
   }
 
-  const intervention = await interventionRepository.findById(interventionId);
+  const intervention = await interventionRepository.findByIdRaw(interventionId);
   if (!intervention) {
     throw ApiError.notFound("Intervention introuvable");
-  } 
+  }
 
-  const site = await siteRepository.findById(intervention.site);
-  const isClientAuteur = user.role === "client" && site && site.client.toString() === user._id.toString();
+  const isClientAuteur =
+    user.role === "client" && (await estClientProprietaire(intervention, user._id));
 
-  const isTechnicienAffecte = user.role === "technicien" && intervention.technicien && intervention.technicien.toString() === user._id.toString();
+  const isTechnicienAffecte =
+    user.role === "technicien" &&
+    refId(intervention.technicien) === user._id.toString();
 
   if (!isClientAuteur && !isTechnicienAffecte) {
     throw ApiError.forbidden("Vous n'avez pas accès à cette intervention");
   }
 
-   if (intervention.statut === "terminee") {
-    throw ApiError.badRequest("Impossible d'ajouter une note à une intervention terminée");
+  if (intervention.statut === "terminee") {
+    throw ApiError.badRequest(
+      "Impossible d'ajouter une note à une intervention terminée"
+    );
   }
 
   const note = {
     auteur: user._id,
     contenu: contenu.trim(),
-    date: new Date()
+    date: new Date(),
   };
 
   return interventionRepository.ajouterNote(interventionId, note);
 }
 
-
-module.exports = { creerIntervention, getInterventions, getInterventionById,getInterventionsProches,prendreEnCharge,changerStatut , ajouterNote};
+module.exports = {
+  creerIntervention,
+  getInterventions,
+  getInterventionById,
+  getInterventionsProches,
+  prendreEnCharge,
+  changerStatut,
+  ajouterNote,
+};

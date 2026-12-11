@@ -1,6 +1,7 @@
 const ApiError = require("../utils/ApiError");
 const siteRepository = require("../repositories/site.repository");
-const Secteur = require("../models/Secteur");
+const secteurRepository = require("../repositories/secteur.repository");
+const { validerGeoJSONPoint } = require("../validators/geo.validator");
 
 async function getSitesParClient(clientId) {
   if (!clientId) {
@@ -14,12 +15,16 @@ async function creerSite(nom, adresse, clientId, secteurId, location) {
     throw ApiError.badRequest("Tous les champs sont requis");
   }
 
-  const secteur = await Secteur.findById(secteurId);
+  validerGeoJSONPoint(location);
+
+  const secteur = await secteurRepository.findById(secteurId);
   if (!secteur) {
     throw ApiError.notFound("Secteur introuvable");
   }
   if (!secteur.actif) {
-    throw ApiError.badRequest("Ce secteur est désactivé et ne peut pas être sélectionné");
+    throw ApiError.badRequest(
+      "Ce secteur est désactivé et ne peut pas être sélectionné"
+    );
   }
 
   return siteRepository.create({
@@ -41,11 +46,11 @@ async function modifierSite(siteId, clientId, nom, adresse) {
     throw ApiError.notFound("Site introuvable");
   }
 
-   if (site.client.toString() !== clientId) {
+  if (site.client.toString() !== clientId.toString()) {
     throw ApiError.forbidden("Vous n'êtes pas le propriétaire de ce site");
   }
 
-   const updates = {};
+  const updates = {};
   if (nom) updates.nom = nom;
   if (adresse) updates.adresse = adresse;
 

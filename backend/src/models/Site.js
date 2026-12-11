@@ -1,5 +1,6 @@
 
 const mongoose = require("mongoose");
+const { champLocationGeoJSON } = require("../validators/geo.validator");
 
 const siteSchema = new mongoose.Schema(
   {
@@ -25,30 +26,10 @@ const siteSchema = new mongoose.Schema(
       ref: "Secteur",
       required: [true, "Le secteur est requis"],
     },
-    location: {
-      type: {
-        type: String,
-        enum: ["Point"],
-        default: "Point",
-      },
-      coordinates: {
-        type: [Number],
-        validate: {
-          validator: function (v) {
-            return (
-              Array.isArray(v) &&
-              v.length === 2 &&
-              v[0] >= -180 &&
-              v[0] <= 180 &&
-              v[1] >= -90 &&
-              v[1] <= 90
-            );
-          },
-          message:
-            "Les coordonnées GeoJSON doivent être [longitude, latitude] avec longitude ∈ [-180, 180] et latitude ∈ [-90, 90]",
-        },
-      },
-    },
+    location: champLocationGeoJSON({
+      coordonneesRequises: true,
+      messageCoordonneesRequises: "Les coordonnées du site sont requises",
+    }),
   },
   {
     timestamps: true,

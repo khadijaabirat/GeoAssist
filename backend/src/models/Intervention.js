@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { champLocationGeoJSON } = require("../validators/geo.validator");
 
 const interventionSchema = new mongoose.Schema(
   {
@@ -11,39 +12,29 @@ const interventionSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
+      required: [true, "La description de l'intervention est requise"],
       maxlength: [2000, "La description ne peut pas dépasser 2000 caractères"],
+    },
+    client: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Le client est requis"],
     },
     site: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Site",
       required: [true, "Le site est requis"],
     },
-    location: {
-      type: {
-        type: String,
-        enum: ["Point"],
-        default: "Point",
-        required: true,
-      },
-      coordinates: {
-        type: [Number],
-        required: true,
-        validate: {
-          validator: function (v) {
-            return (
-              Array.isArray(v) &&
-              v.length === 2 &&
-              v[0] >= -180 &&
-              v[0] <= 180 &&
-              v[1] >= -90 &&
-              v[1] <= 90
-            );
-          },
-          message:
-            "Les coordonnées GeoJSON doivent être [longitude, latitude] avec longitude ∈ [-180, 180] et latitude ∈ [-90, 90]",
-        },
-      },
+    secteur: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Secteur",
+      required: [true, "Le secteur est requis"],
     },
+    location: champLocationGeoJSON({
+      coordonneesRequises: true,
+      messageCoordonneesRequises:
+        "Les coordonnées de l'intervention sont requises",
+    }),
     statut: {
       type: String,
       enum: ["a_prendre_en_charge", "affectee", "en_cours", "terminee"],
@@ -109,7 +100,8 @@ const interventionSchema = new mongoose.Schema(
  
 interventionSchema.index({ location: "2dsphere" });
 interventionSchema.index({ site: 1 });
-interventionSchema.index({ technicien: 1 });
-interventionSchema.index({ statut: 1 });
+interventionSchema.index({ client: 1, dateCreation: -1 });
+interventionSchema.index({ secteur: 1 });
+interventionSchema.index({ technicien: 1, statut: 1 });
 
 module.exports = mongoose.model("Intervention", interventionSchema);

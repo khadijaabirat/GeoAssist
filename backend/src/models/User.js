@@ -1,6 +1,7 @@
  
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { champLocationGeoJSON } = require("../validators/geo.validator");
 
 const userSchema = new mongoose.Schema(
   {
@@ -36,29 +37,11 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    location: {
-      type: {
-        type: String,
-        enum: ["Point"],
-        default: "Point",
-      },
-      coordinates: {
-        type: [Number],
-        validate: {
-          validator: function (v) {
-            return (
-              Array.isArray(v) &&
-              v.length === 2 &&
-              v[0] >= -180 &&
-              v[0] <= 180 &&
-              v[1] >= -90 &&
-              v[1] <= 90
-            );
-          },
-          message: "Les coordonnées GeoJSON doivent être [longitude, latitude] avec longitude ∈ [-180, 180] et latitude ∈ [-90, 90]",
-        },
-      },
+    missionActive: {
+      type: Boolean,
+      default: false,
     },
+    location: champLocationGeoJSON({ coordonneesRequises: false }),
     positionUpdatedAt: {
       type: Date,
     },
@@ -72,6 +55,21 @@ const userSchema = new mongoose.Schema(
 
  
 userSchema.index({ location: "2dsphere" });
+
+/**
+ * Un client n'a pas de position : sans ce nettoyage, Mongoose enregistrerait
+ * `location: { type: "Point" }` sans coordonnées, ce que l'index 2dsphere
+ * refuse ("Point must be an array or object, instead got type missing").
+ */
+userSchema.pre("validate", function (next) {
+  const coordinates = this.location && this.location.coordinates;
+
+  if (!Array.isArray(coordinates) || coordinates.length === 0) {
+    this.location = undefined;
+  }
+
+  next();
+});
  
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) {
