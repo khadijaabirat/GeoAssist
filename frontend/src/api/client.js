@@ -48,7 +48,11 @@ api.interceptors.response.use(
         window.dispatchEvent(new CustomEvent("geoassist:unauthorized"));
       }
     } else if (error.response) {
-      signalerErreur(messageDErreur(error));
+      // Les pages peuvent afficher leur propre message d'erreur pour éviter
+      // un doublon avec la bannière globale.
+      if (!error.config?.skipGlobalError) {
+        signalerErreur(messageDErreur(error));
+      }
     }
 
     return Promise.reject(error);
