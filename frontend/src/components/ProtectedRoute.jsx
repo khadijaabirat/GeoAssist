@@ -1,23 +1,6 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import React, { useState } from "react";
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import ErrorBanner from "./ErrorBanner";
 
-import { useAuth } from "../context/AuthContext.jsx";
-
-/**
- * Protège une branche de routes.
- * - Sans jeton : redirection vers /login en conservant la destination.
- * - Avec jeton mais rôle non autorisé : redirection vers l'accueil du rôle.
- */
-export default function ProtectedRoute({ roles }) {
-  const { isAuthenticated, user } = useAuth();
-  const location = useLocation();
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-
-  if (roles?.length && !roles.includes(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return <Outlet />;
-}
+export default function ProtectedRoute({\n  allowedRoles = ["client", "technicien"]\n}) {\n  const { user, loading, isAuthenticated } = useAuth();\n  const [error, setError] = useState("");\n\n  if (loading) return <div>Chargement...</div>;\n  if (!isAuthenticated) return <Navigate to=\"/login\" replace />;\n  if (!allowedRoles.includes(user.role)) return <Navigate to=\"/login\" replace />;\n\n  return (\n    <>\n      {error && <ErrorBanner error={error} onClose={() => setError("")} />}\n      <Outlet />\n    </>\n);","success":true}
