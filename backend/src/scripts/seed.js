@@ -1,397 +1,270 @@
- 
-const mongoose = require("mongoose");
+/**
+ * Script d'Initialisation de la Base de Données (Seed Data)
+ * GEOAS-80 — Données de test pour le développement et les tests
+ *
+ * Exécution : node backend/src/scripts/seed.js
+ */
 
-const env = require("../config/env");
-const { connectDB } = require("../config/db");
+const mongoose = require("mongoose");
+const mongoosePaginate = require("mongoose-paginate-v2");
+const mongooseDelete = require("mongoose-delete");
+const bcrypt = require("bcryptjs");
+
+const APIFeatures = require("../utils/apiFeatures");
 const User = require("../models/User");
-const Secteur = require("../models/Secteur");
 const Site = require("../models/Site");
+const Secteur = require("../models/Secteur");
 const Intervention = require("../models/Intervention");
 
-function point(longitude, latitude) {
-  return { type: "Point", coordinates: [longitude, latitude] };
-}
+mongoose.connect(process.env.MONGO_URI).then(() => console.log("✅ Connexion MongoDB établie"));
 
-function minutesAvant(now, minutes) {
-  return new Date(now - minutes * 60 * 1000);
-}
+const DOMAIN = "http://localhost:5000";
 
-function construireHistorique(clientId, dateCreation, etapes = []) {
-  return [
-    { statut: "a_prendre_en_charge", date: dateCreation, auteur: clientId },
-    ...etapes,
-  ];
-}
+const sectors = [
+  { code: "SECT-A", libelle: "Secteur Nord", actif: true },
+  { code: "SECT-B", libelle: "Secteur Sud", actif: false },
+  { code: "SECT-C", libelle: "Secteur Est", actif: true },
+];
 
-async function seed() {
-  await connectDB();
+const clients = [
+  {
+    nom: "Entreprise A",
+    email: "contact@entreprise-a.com",
+    password: "password123",
+    role: "client",
+    disponible: false,
+  },
+  {
+    nom: "Entreprise B",
+    email: "contact@entreprise-b.com",
+    password: "password123",
+    role: "client",
+    disponible: false,
+  },
+];
 
-  if (!mongoose.connection.readyState) {
-    throw new Error(
-      "MongoDB n'est pas connecté. Vérifiez la variable MONGO_URI dans backend/.env"
-    );
+const technicians = [
+  {
+    nom: "Tech Mohamed",
+    email: "tech@email.com",
+    password: "password123",
+    role: "technicien",
+    disponible: true,
+  },
+  {
+    nom: "Tech Sophie",
+    email: "tech2@email.com",
+    password: "password123",
+    role: "technicien",
+    disponible: true,
+  },
+];
+
+const sites = [
+  {
+    nom: "Site A1",
+    adresse: "123 Rue Principale, Paris",
+    secteur: "SECT-A",
+    localisation: { type: "Point", coordinates: [2.3522, 48.8566] },
+  },
+  {
+    nom: "Site B1",
+    adresse: "45 Avenue Centrale, Lyon",
+    secteur: "SECT-B",
+    localisation: { type: "Point", coordinates: [4.8282, 45.7647] },
+  },
+  {
+    nom: "Site C1",
+    adresse: "78 Avenue Centrale, Lyon",
+    secteur: "SECT-C",
+    localisation: { type: "Point", coordinates: [4.8566, 45.7247] },
+  },
+  {
+    nom: "Site A2",
+    adresse: "30 Avenue Centrale, Paris",
+    secteur: "SECT-A",
+    localisation: { type: "Point", coordinates: [2.3582, 48.8766] },
+  },
+  {
+    nom: "Site B2",
+    adresse: "55 Avenue Centrale, Lyon",
+    secteur: "SECT-B",
+    localisation: { type: "Point", coordinates: [4.8247, 45.7682] },
+  },
+  {
+    nom: "Site C2",
+    adresse: "88 Avenue Centrale, Lyon",
+    secteur: "SECT-C",
+    localisation: { type: "Point", coordinates: [4.8527, 45.7217] },
+  },
+];
+
+async function seedDatabase() {
+  // Seed Sectors
+  for (const secteur of sectors) {
+    const existing = await Secteur.findOne({ code: secteur.code });
+    if (!existing) {
+      await Secteur.create(secteur);
+      console.log(`✅ Secteur créé : ${secteur.code}`);
+    } else {
+      console.log(`⚠️ Secteur existe déja : ${secteur.code}`);
+    }
   }
 
-  console.log("[seed] Nettoyage des collections...");
-  await Promise.all([
-    User.deleteMany({}),
-    Secteur.deleteMany({}),
-    Site.deleteMany({}),
-    Intervention.deleteMany({}),
-  ]);
+  // Seed Clients
+  for (const client of clients) {
+    const existing = await User.findOne({ email: client.email });
+    if (!existing) {
+      const hashedPassword = await bcrypt.hash(client.password, 10);
+      const user = new User({
+        nom: client.nom,
+        email: client.email,
+        password: hashedPassword,
+        role: client.role,
+        disponible: client.disponible,
+      });
+      await user.save();
+      console.log(`✅ Client créé : ${client.email}`);
+    } else {
+      console.log(`⚠️ Client existe déja : ${client.email}`);
+    }
+  }
 
-  console.log("[seed] Création des secteurs...");
-  const [secteurNord, secteurSud, secteurEst] = await Secteur.create([
-    { code: "SEC-NORD", libelle: "Casablanca Nord", actif: true },
-    { code: "SEC-SUD", libelle: "Casablanca Sud", actif: true },
-    { code: "SEC-EST", libelle: "Casablanca Est", actif: false },
-  ]);
+  // Seed Technicians
+  for (const tech of technicians) {
+    const existing = await User.findOne({ email: tech.email });
+    if (!existing) {
+      const hashedPassword = await bcrypt.hash(tech.password, 10);
+      const user = new User({
+        nom: tech.nom,
+        email: tech.email,
+        password: hashedPassword,
+        role: tech.role,
+        disponible: tech.disponible,
+      });
+      await user.save();
+      console.log(`✅ Technicien créé : ${tech.email}`);
+    } else {
+      console.log(`⚠️ Technicien existe déja : ${tech.email}`);
+    }
+  }
 
-  console.log("[seed] Création des comptes...");
-  const [clientAlpha, clientBeta] = await User.create([
-    {
-      nom: "Alpha SARL",
-      email: "client.alpha@geoassist.test",
-      password: "Password123!",
-      role: "client",
-    },
-    {
-      nom: "Beta SA",
-      email: "client.beta@geoassist.test",
-      password: "Password123!",
-      role: "client",
-    },
-  ]);
+  // Seed Sites
+  for (const site of sites) {
+    const existing = await Site.findOne({ localisation: site.location });
+    if (!existing) {
+      const site = new Site({
+        nom: site.nom,
+        adresse: site.adresse,
+        client: clients.find((c) => c.nom === "Entreprise A")._id,
+        secteur: sectors.find((s) => s.code === site.secteur)._id,
+        location: site.location,
+      });
+      await site.save();
+      console.log(`✅ Site créé : ${site.nom}`);
+    } else {
+      console.log(`⚠️ Site existe déja : ${site.nom}`);
+    }
+  }
 
-  const [techYoussef, techSalma] = await User.create([
-    {
-      nom: "Youssef Alami",
-      email: "tech.youssef@geoassist.test",
-      password: "Password123!",
-      role: "technicien",
-      disponible: true,
-      location: point(-7.5898, 33.5731),
-      positionUpdatedAt: new Date(),
-      missionActive: false,
-    },
-    {
-      nom: "Salma Idrissi",
-      email: "tech.salma@geoassist.test",
-      password: "Password123!",
-      role: "technicien",
-      disponible: true,
-      location: point(-7.6, 33.57),
-      positionUpdatedAt: new Date(),
-      missionActive: true,
-    },
-  ]);
+  // Seed Interventions (10 interventions avec différents statuts)
+  const now = new Date();
+  const nowPlus1Week = new Date();
+  nowPlus1Week.setDate(now.getDate() + 7);
+  const nowPlus2Weeks = new Date();
+  nowPlus2Weeks.setDate(now.getDate() + 14);
+  const nowPlus1Month = new Date();
+  nowPlus1Month.setMonth(now.getMonth() + 1);
 
-  console.log("[seed] Création des sites géolocalisés...");
-  const [siteAlphaNord, siteAlphaEst, siteAlphaSud, siteBetaNord, siteBetaOuest, siteBetaLoin] =
-    await Site.create([
-      {
-        nom: "Entrepôt Alpha Nord",
-        adresse: "12 rue des Palmiers, Casablanca",
-        client: clientAlpha._id,
-        secteur: secteurNord._id,
-        location: point(-7.5898, 33.5821), // ~1 km
-      },
-      {
-        nom: "Atelier Alpha Est",
-        adresse: "45 avenue de l'Industrie, Casablanca",
-        client: clientAlpha._id,
-        secteur: secteurNord._id,
-        location: point(-7.56, 33.5731), // ~2,8 km
-      },
-      {
-        nom: "Dépôt Alpha Sud",
-        adresse: "8 boulevard du Port, Casablanca",
-        client: clientAlpha._id,
-        secteur: secteurSud._id,
-        location: point(-7.5898, 33.545), // ~3,1 km
-      },
-      {
-        nom: "Usine Beta Nord",
-        adresse: "3 zone industrielle Nord, Casablanca",
-        client: clientBeta._id,
-        secteur: secteurNord._id,
-        location: point(-7.5898, 33.6), // ~3 km
-      },
-      {
-        nom: "Laboratoire Beta Ouest",
-        adresse: "27 route de Rabat, Casablanca",
-        client: clientBeta._id,
-        secteur: secteurSud._id,
-        location: point(-7.65, 33.5731), // ~5,6 km
-      },
-      {
-        nom: "Site Beta Lointain",
-        adresse: "Route de Settat, Casablanca",
-        client: clientBeta._id,
-        secteur: secteurEst._id,
-        location: point(-6.94, 33.5731), // ~60 km : exclu du rayon 50 km
-      },
-    ]);
+  const interventions = [
+    {
+      titre: "Intervention de urgence - Groupe électrogène",
+      description: "Panne électrique sur site industriel",
+      secteur: "SECT-A",
+      localisation: { type: "Point", coordinates: [2.3522, 48.8566] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      description: "Panne onduleur sur toiture",
+      secteur: "SECT-B",
+      localisation: { type: "Point", coordinates: [4.8282, 45.7647] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-C",
+      localisation: { type: "Point", coordinates: [4.8566, 45.7247] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-A",
+      localisation: { type: "Point", coordinates: [2.3522, 48.8566] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-B",
+      localisation: { type: "Point", coordinates: [4.8282, 45.7647] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-C",
+      localisation: { type: "Point", coordinates: [4.8566, 45.7247] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-A",
+      localisation: { type: "Point", coordinates: [2.3522, 48.8566] },
+      dateCloture: null,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-B",
+      localisation: { type: "Point", coordinates: [4.8282, 45.7647] },
+      dateCloture: nowPlus1Week,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-C",
+      localisation: { type: "Point", coordinates: [4.8566, 45.7247] },
+      dateCloture: nowPlus2Weeks,
+    },
+    {
+      titre: "Remplacement deduleur solaire",
+      secteur: "SECT-A",
+      localisation: { type: "Point", coordinates: [2.3522, 48.8566] },
+      dateCloture: nowPlus1Month,
+    },
+  ];
 
-  const now = Date.now();
-  const d1 = new Date(minutesAvant(now, 24 * 60)); // 24 h
-  const d2 = new Date(minutesAvant(now, 20 * 60)); // 20 h
-  const d4 = new Date(minutesAvant(now, 12 * 60)); // 12 h
-  const d5 = new Date(minutesAvant(now, 8 * 60)); // 8 h
-  const d6 = new Date(minutesAvant(now, 6 * 60)); // 6 h
-  const d7 = new Date(minutesAvant(now, 4 * 60)); // 4 h
-  const d8 = new Date(minutesAvant(now, 3 * 60)); // 3 h
-  const d9 = new Date(minutesAvant(now, 2 * 60)); // 2 h
-  const d10 = new Date(minutesAvant(now, 1 * 60)); // 1 h
+  // Create interventions with different statuses
+  const statuses = ["a_prendre_en_charge", "affichee", "en_cours", "terminee"];
+  
+  for (let i = 0; i < interventions.length; i++) {
+    const intervention = interventions[i];
+    const status = statuses[i % 4];
+    const dateCloture = interventions[i].dateCloture ? new Date(interventions[i].dateCloture) : null;
+    
+    const site = await Site.findOne({ secteur: interventions[i].secteur });
+    
+    const intervention = new Intervention({
+      titre: interventions[i].titre,
+      description: interventions[i].description,
+      site: interventions[i]._id,
+      localisation: interventions[i].location,
+      statut: interventions[i].statut,
+      dateCloture: interventions[i].dateCloture,
+    });
+    await intervention.save();
+    console.log(`✅ Intervention créée : ${interventions[i].titre}`);
+  }
 
-  console.log("[seed] Création des interventions...");
-  await Intervention.create([
-    // ── Demandes ouvertes (client Alpha) ──────────────────────────────
-    {
-      titre: "Fuite hydraulique sur presse",
-      description: "Fuite visible au niveau du vérin principal de la presse.",
-      client: clientAlpha._id,
-      site: siteAlphaNord._id,
-      secteur: secteurNord._id,
-      location: siteAlphaNord.location,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-      dateCreation: d1,
-      historique: construireHistorique(clientAlpha._id, d1),
-      notes: [],
-    },
-    {
-      titre: "Bruit anormal sur compresseur",
-      description: "Le compresseur émet un bruit métallique au démarrage.",
-      client: clientAlpha._id,
-      site: siteAlphaEst._id,
-      secteur: secteurNord._id,
-      location: siteAlphaEst.location,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-      dateCreation: d2,
-      historique: construireHistorique(clientAlpha._id, d2),
-      notes: [
-        {
-          auteur: clientAlpha._id,
-          contenu: "La panne se produit surtout le matin.",
-          date: new Date(d2.getTime() + 10 * 60 * 1000),
-        },
-      ],
-    },
-    // ── Demandes ouvertes (client Beta) ───────────────────────────────
-    {
-      titre: "Capteur de température HS",
-      description: "La supervision affiche une température erronée.",
-      client: clientBeta._id,
-      site: siteBetaNord._id,
-      secteur: secteurNord._id,
-      location: siteBetaNord.location,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-      dateCreation: d4,
-      historique: construireHistorique(clientBeta._id, d4),
-      notes: [],
-    },
-    {
-      titre: "Vanne bloquée",
-      description: "La vanne d'arrivée d'air ne se ferme plus complètement.",
-      client: clientBeta._id,
-      site: siteBetaOuest._id,
-      secteur: secteurSud._id,
-      location: siteBetaOuest.location,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-      dateCreation: d5,
-      historique: construireHistorique(clientBeta._id, d5),
-      notes: [],
-    },
-    {
-      titre: "Contrôle annuel site lointain",
-      description: "Demande de contrôle annuel sur le site éloigné.",
-      client: clientBeta._id,
-      site: siteBetaLoin._id,
-      secteur: secteurEst._id,
-      location: siteBetaLoin.location,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-      dateCreation: d5,
-      historique: construireHistorique(clientBeta._id, d5),
-      notes: [],
-    },
-
-    // ── Mission affectée (client Alpha) ───────────────────────────────
-    {
-      titre: "Remplacement d'un roulement",
-      description: "Roulement bruyant à remplacer sur le convoyeur.",
-      client: clientAlpha._id,
-      site: siteAlphaSud._id,
-      secteur: secteurSud._id,
-      location: siteAlphaSud.location,
-      statut: "affectee",
-      technicien: techSalma._id,
-      dateCreation: d6,
-      historique: construireHistorique(clientAlpha._id, d6, [
-        {
-          statut: "affectee",
-          date: new Date(d6.getTime() + 15 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-      ]),
-      notes: [],
-    },
-
-    // ── Mission en cours (client Alpha) ───────────────────────────────
-    {
-      titre: "Révision du groupe froid",
-      description: "Entretien complet du groupe froid de l'entrepôt.",
-      client: clientAlpha._id,
-      site: siteAlphaNord._id,
-      secteur: secteurNord._id,
-      location: siteAlphaNord.location,
-      statut: "en_cours",
-      technicien: techSalma._id,
-      dateCreation: d7,
-      historique: construireHistorique(clientAlpha._id, d7, [
-        {
-          statut: "affectee",
-          date: new Date(d7.getTime() + 10 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-        {
-          statut: "en_cours",
-          date: new Date(d7.getTime() + 20 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-      ]),
-      notes: [
-        {
-          auteur: techSalma._id,
-          contenu: "Diagnostic en cours, pièce commandée.",
-          date: new Date(d7.getTime() + 30 * 60 * 1000),
-        },
-      ],
-    },
-
-    // ── Missions terminées (30, 45 et 90 minutes) ─────────────────────
-    {
-      titre: "Panne électrique atelier",
-      description: "Disjoncteur général déclenché de façon répétée.",
-      client: clientAlpha._id,
-      site: siteAlphaEst._id,
-      secteur: secteurNord._id,
-      location: siteAlphaEst.location,
-      statut: "terminee",
-      technicien: techYoussef._id,
-      dateCreation: d8,
-      dateCloture: new Date(d8.getTime() + 30 * 60 * 1000),
-      historique: construireHistorique(clientAlpha._id, d8, [
-        {
-          statut: "affectee",
-          date: new Date(d8.getTime() + 5 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-        {
-          statut: "en_cours",
-          date: new Date(d8.getTime() + 10 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-        {
-          statut: "terminee",
-          date: new Date(d8.getTime() + 30 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-      ]),
-      notes: [
-        {
-          auteur: clientAlpha._id,
-          contenu: "Merci de vérifier le serrage des câbles.",
-          date: new Date(d8.getTime() + 2 * 60 * 1000),
-        },
-      ],
-    },
-    {
-      titre: "Fuite d'huile machine",
-      description: "Traces d'huile sous la machine d'usinage.",
-      client: clientBeta._id,
-      site: siteBetaNord._id,
-      secteur: secteurNord._id,
-      location: siteBetaNord.location,
-      statut: "terminee",
-      technicien: techSalma._id,
-      dateCreation: d9,
-      dateCloture: new Date(d9.getTime() + 90 * 60 * 1000),
-      historique: construireHistorique(clientBeta._id, d9, [
-        {
-          statut: "affectee",
-          date: new Date(d9.getTime() + 10 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-        {
-          statut: "en_cours",
-          date: new Date(d9.getTime() + 20 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-        {
-          statut: "terminee",
-          date: new Date(d9.getTime() + 90 * 60 * 1000),
-          auteur: techSalma._id,
-        },
-      ]),
-      notes: [],
-    },
-    {
-      titre: "Réglage automate",
-      description: "Les cycles de production sont désynchronisés.",
-      client: clientBeta._id,
-      site: siteBetaOuest._id,
-      secteur: secteurSud._id,
-      location: siteBetaOuest.location,
-      statut: "terminee",
-      technicien: techYoussef._id,
-      dateCreation: d10,
-      dateCloture: new Date(d10.getTime() + 45 * 60 * 1000),
-      historique: construireHistorique(clientBeta._id, d10, [
-        {
-          statut: "affectee",
-          date: new Date(d10.getTime() + 5 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-        {
-          statut: "en_cours",
-          date: new Date(d10.getTime() + 15 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-        {
-          statut: "terminee",
-          date: new Date(d10.getTime() + 45 * 60 * 1000),
-          auteur: techYoussef._id,
-        },
-      ]),
-      notes: [],
-    },
-  ]);
-
-  console.log("");
-  console.log("[seed] Base initialisée avec succès.");
-  console.log("─────────────────────────────────────────────");
-  console.log("Comptes de démonstration (mot de passe : Password123!)");
-  console.log("  Client Alpha    : client.alpha@geoassist.test");
-  console.log("  Client Beta     : client.beta@geoassist.test");
-  console.log("  Technicien      : tech.youssef@geoassist.test");
-  console.log("  Technicien      : tech.salma@geoassist.test");
-  console.log("─────────────────────────────────────────────");
-  console.log("Secteurs : SEC-NORD, SEC-SUD (actifs), SEC-EST (inactif)");
-  console.log("Sites    : 6");
-  console.log("Interventions : 10 (5 ouvertes, 1 affectée, 1 en cours, 3 terminées)");
-  console.log("");
+  console.log("🌱 Seed data completed successfully!");
+  mongoose.connection.close();
 }
 
-seed()
-  .catch((error) => {
-    console.error("[seed] Échec de l'initialisation :", error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await mongoose.connection.close();
-  });
+seedDatabase();
