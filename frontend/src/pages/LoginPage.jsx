@@ -1,15 +1,56 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import ErrorBanner from "../components/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext.jsx";
+import { effacerFlash, lireFlash } from "../utils/flash.js";
+
+function messageErreurConnexion(error) {
+  if (error?.response?.status === 401) {
+    return "Email ou mot de passe incorrect.";
+  }
+
+  if (!error?.response) {
+    return "Impossible de joindre le serveur. Vérifie que le backend est démarré.";
+  }
+
+  return (
+    error.response.data?.error?.message ||
+    "La connexion a échoué. Merci de réessayer."
+  );
+}
 
 export default function LoginPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const { showToast } = useToast();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const flashAffiche = useRef(false);
 
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  useEffect(() => {
+    if (flashAffiche.current) return;
+    flashAffiche.current = true;
+
+    const flash = lireFlash();
+    effacerFlash();
+
+    const message = flash?.message || location.state?.message;
+
+    if (message) {
+      showToast(message, { type: flash?.type || "success" });
+    }
+
+    // Évite de réafficher le message après un rafraîchissement.
+    if (location.state?.message) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate, showToast]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,72 +60,74 @@ export default function LoginPage() {
 
     try {
       const user = await login(email, password);
+      const accueil =
+        user.role === "client" ? "/client/sites" : "/technicien/position";
+      const destination = location.state?.from?.pathname || accueil;
 
-      if (user.role === "client") {
-        navigate("/client/sites");
-      } else if (user.role === "technicien") {
-        navigate("/technicien/position");
-      } else {
-        setError("Rôle utilisateur non reconnu");
-      }
+      navigate(destination, { replace: true });
     } catch (err) {
-      setError("Email ou mot de passe incorrect");
+      setError(messageErreurConnexion(err));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "2rem", maxWidth: "400px", margin: "0 auto" }}>
-      <h2>Connexion</h2>
+    <div className="login-wrap">
+      <section className="card login-card stack">
+        <h1 style={{ margin: 0 }}>Connexion</h1>
 
-      {error && (
-        <div style={{ color: "red", marginBottom: "1rem" }}>
-          {error}
-        </div>
-      )}
+        {error ? (
+          <ErrorBanner error={error} onClose={() => setError("")} />
+        ) : null}
 
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "1rem" }}>
-          <label htmlFor="email">E-mail</label>
-          <br />
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ width: "100%", padding: "0.5rem" }}
-          />
-        </div>
+        <form className="stack" onSubmit={handleSubmit}>
+          <label className="field" htmlFor="email">
+            E-mail
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
 
-        <div style={{ marginBottom: "1rem" }}>
-          <label htmlFor="password">Mot de passe</label>
-          <br />
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ width: "100%", padding: "0.5rem" }}
-          />
-        </div>
+          <label className="field" htmlFor="password">
+            Mot de passe
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: "0.5rem 1rem",
-            background: "#2563eb",
-            color: "white",
-            border: "none",
-            cursor: loading ? "not-allowed" : "pointer"
-          }}
-        >
-          {loading ? "Connexion..." : "Se connecter"}
-        </button>
-      </form>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={loading}
+            style={{ width: "100%" }}
+          >
+            {loading ? (
+              <>
+                <span className="spinner spinner-sm" aria-hidden="true" />
+                Connexion...
+              </>
+            ) : (
+              "Se connecter"
+            )}
+          </button>
+        </form>
+
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          Compte de démonstration : <code>client.alpha@geoassist.test</code> /
+          <code>Password123!</code>
+        </p>
+      </section>
     </div>
   );
 }

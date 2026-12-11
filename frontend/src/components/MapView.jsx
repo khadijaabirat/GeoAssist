@@ -1,18 +1,10 @@
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 
-const DEFAULT_CENTER = [33.5731, -7.5898]; // Casablanca
+const DEFAULT_CENTER = [33.5731, -7.5898];  
 const DEFAULT_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-/**
- * Carte Leaflet réutilisable.
- *
- * @param {object} props
- * @param {[number, number]} [props.center] Centre [latitude, longitude]
- * @param {number} [props.zoom]
- * @param {number} [props.height] Hauteur CSS en pixels
- * @param {Array<{id: string|number, position: [number, number], label: string, description?: string}>} [props.points]
- */
+ 
 export default function MapView({
   center = DEFAULT_CENTER,
   zoom = 12,
