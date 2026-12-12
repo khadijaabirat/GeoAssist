@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "db": "node src/scripts/start-db.js",
     "seed": "node src/scripts/seed.js",
+    "smoke": "node src/scripts/smoke-test.js",
     "test": "jest --runInBand"
   },
   "engines": {
