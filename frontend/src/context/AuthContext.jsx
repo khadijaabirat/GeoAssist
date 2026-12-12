@@ -71,9 +71,25 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Recharge le profil courant (position, disponibilité, etc.) après une
+  // mise à jour côté API, sans attendre un rechargement de la page.
+  const refreshUser = async () => {
+    const response = await api.get("/auth/me");
+    setUser(response.data);
+    localStorage.setItem("user", JSON.stringify(response.data));
+    return response.data;
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, loading, isAuthenticated: Boolean(user) }}
+      value={{
+        user,
+        login,
+        logout,
+        loading,
+        refreshUser,
+        isAuthenticated: Boolean(user),
+      }}
     >
       {children}
     </AuthContext.Provider>
