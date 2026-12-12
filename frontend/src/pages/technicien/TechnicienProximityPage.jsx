@@ -130,8 +130,8 @@ export default function TechnicienProximityPage() {
             ? `${Number(intervention.distance).toFixed(1)} km`
             : ""
         }`,
-        color: "#7a6512",
-        fillColor: "#d9b64a",
+        color: "#a94a1b",
+        fillColor: "#e06a2f",
         radius: 8,
       });
     }

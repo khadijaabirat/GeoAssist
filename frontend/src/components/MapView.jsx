@@ -67,8 +67,8 @@ export default function MapView({
             center={circle.center}
             radius={circle.radius}
             pathOptions={{
-              color: circle.color || "#7a6512",
-              fillColor: circle.fillColor || "#d9b64a",
+              color: circle.color || "#a94a1b",
+              fillColor: circle.fillColor || "#e06a2f",
               fillOpacity: 0.16,
               weight: 2,
               dashArray: "6 7",

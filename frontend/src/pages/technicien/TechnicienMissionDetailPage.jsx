@@ -160,8 +160,8 @@ export default function TechnicienMissionDetailPage() {
           position: coordonnees,
           label: mission.titre,
           description: mission.site?.nom || "",
-          color: "#7a6512",
-          fillColor: "#d9b64a",
+          color: "#a94a1b",
+          fillColor: "#e06a2f",
         },
       ]
     : [];
