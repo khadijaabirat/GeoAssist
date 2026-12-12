@@ -8,7 +8,7 @@ function BrandMark() {
           d="M12 22.2s7.1-5.8 7.1-11.2a7.1 7.1 0 1 0-14.2 0c0 5.4 7.1 11.2 7.1 11.2Z"
           fill="currentColor"
         />
-        <circle cx="12" cy="10.9" r="2.6" fill="#c9531e" />
+        <circle cx="12" cy="10.9" r="2.6" fill="#b04a24" />
       </svg>
     </span>
   );

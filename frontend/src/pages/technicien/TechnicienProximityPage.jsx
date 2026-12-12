@@ -112,8 +112,8 @@ export default function TechnicienProximityPage() {
       position,
       label: "Ma position",
       description: "Point de départ de la recherche",
-      color: "#20201a",
-      fillColor: "#5a5a4c",
+      color: "#2a1d17",
+      fillColor: "#5c4a3d",
     });
   }
 
@@ -130,8 +130,8 @@ export default function TechnicienProximityPage() {
             ? `${Number(intervention.distance).toFixed(1)} km`
             : ""
         }`,
-        color: "#a94a1b",
-        fillColor: "#e06a2f",
+        color: "#8f3a1c",
+        fillColor: "#c4552d",
         radius: 8,
       });
     }

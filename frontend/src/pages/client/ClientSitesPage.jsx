@@ -93,8 +93,8 @@ export default function ClientSitesPage() {
         id: "selection-site",
         position,
         label: "Position du nouveau site",
-        color: "#a94a1b",
-        fillColor: "#e06a2f",
+        color: "#8f3a1c",
+        fillColor: "#c4552d",
         radius: 10,
       });
     }
