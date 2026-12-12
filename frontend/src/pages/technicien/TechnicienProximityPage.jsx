@@ -276,8 +276,8 @@ export default function TechnicienProximityPage() {
         <article className="card stack">
           <h2>Carte</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Le point bleu représente ta position, les points orange les demandes
-            disponibles.
+            Le repère vert indique ta position, le cercle le rayon de recherche
+            et les points terracotta les demandes disponibles.
           </p>
           <MapView
             key={position ? position.join(",") : "default"}
@@ -285,6 +285,11 @@ export default function TechnicienProximityPage() {
             zoom={position ? 13 : 12}
             points={points}
             focus={position}
+            circle={
+              position && Number(rayon) > 0
+                ? { center: position, radius: Number(rayon) * 1000 }
+                : null
+            }
             height={460}
           />
         </article>

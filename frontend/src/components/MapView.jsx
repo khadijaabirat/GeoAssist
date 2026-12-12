@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Popup,
@@ -42,6 +43,7 @@ export default function MapView({
   points = [],
   onMapClick = null,
   focus = null,
+  circle = null,
 }) {
   return (
     <div className="map-wrapper" style={{ height }}>
@@ -59,6 +61,20 @@ export default function MapView({
 
         {onMapClick ? <MapClickHandler onMapClick={onMapClick} /> : null}
         <FocusHandler focus={focus} />
+
+        {circle && Array.isArray(circle.center) ? (
+          <Circle
+            center={circle.center}
+            radius={circle.radius}
+            pathOptions={{
+              color: circle.color || "#b45625",
+              fillColor: circle.fillColor || "#d9743a",
+              fillOpacity: 0.16,
+              weight: 2,
+              dashArray: "6 7",
+            }}
+          />
+        ) : null}
 
         {points
           .filter((point) => Array.isArray(point.position))
