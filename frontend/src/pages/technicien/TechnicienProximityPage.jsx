@@ -112,8 +112,8 @@ export default function TechnicienProximityPage() {
       position,
       label: "Ma position",
       description: "Point de départ de la recherche",
-      color: "#4a1c2a",
-      fillColor: "#8a3a4c",
+      color: "#20201a",
+      fillColor: "#5a5a4c",
     });
   }
 
@@ -130,8 +130,8 @@ export default function TechnicienProximityPage() {
             ? `${Number(intervention.distance).toFixed(1)} km`
             : ""
         }`,
-        color: "#9e5f1c",
-        fillColor: "#c9822f",
+        color: "#7a6512",
+        fillColor: "#d9b64a",
         radius: 8,
       });
     }
@@ -276,8 +276,8 @@ export default function TechnicienProximityPage() {
         <article className="card stack">
           <h2>Carte</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Le repère bordeaux indique ta position, le cercle le rayon de
-            recherche et les points ocre les demandes disponibles.
+            Le repère graphite indique ta position, le cercle le rayon de
+            recherche et les points safran les demandes disponibles.
           </p>
           <MapView
             key={position ? position.join(",") : "default"}

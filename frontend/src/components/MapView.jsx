@@ -67,8 +67,8 @@ export default function MapView({
             center={circle.center}
             radius={circle.radius}
             pathOptions={{
-              color: circle.color || "#9e5f1c",
-              fillColor: circle.fillColor || "#c9822f",
+              color: circle.color || "#7a6512",
+              fillColor: circle.fillColor || "#d9b64a",
               fillOpacity: 0.16,
               weight: 2,
               dashArray: "6 7",
@@ -85,8 +85,8 @@ export default function MapView({
               radius={point.radius || 9}
               bubblingMouseEvents={false}
               pathOptions={{
-                color: point.color || "#4a1c2a",
-                fillColor: point.fillColor || "#8a3a4c",
+                color: point.color || "#20201a",
+                fillColor: point.fillColor || "#5a5a4c",
                 fillOpacity: 0.82,
                 weight: 2,
               }}
