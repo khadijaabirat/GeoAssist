@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
+import Brand from "./Brand.jsx";
 import ErrorBanner from "./ErrorBanner.jsx";
 
 const CLIENT_LINKS = [
@@ -37,6 +38,8 @@ export default function Layout() {
   const displayName =
     user?.nom || user?.name || user?.email || "Utilisateur";
 
+  const initiale = String(displayName).trim().charAt(0).toUpperCase() || "G";
+
   function handleLogout() {
     logout();
     showToast("Déconnexion réussie.", { type: "success" });
@@ -46,9 +49,7 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <NavLink to="/" className="brand">
-          Geo<span>Assist</span>
-        </NavLink>
+        <Brand to="/" />
 
         <nav className="main-nav" aria-label="Navigation principale">
           {links.map((link) => (
@@ -69,11 +70,16 @@ export default function Layout() {
             {isTechnicien ? "Technicien" : "Client"}
           </span>
 
-          <span>{displayName}</span>
+          <span className="user-chip">
+            <span className="avatar" aria-hidden="true">
+              {initiale}
+            </span>
+            <span className="user-name">{displayName}</span>
+          </span>
 
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-sm"
             onClick={handleLogout}
           >
             Déconnexion

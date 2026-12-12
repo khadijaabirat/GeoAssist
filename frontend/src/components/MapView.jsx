@@ -69,8 +69,8 @@ export default function MapView({
               radius={point.radius || 9}
               bubblingMouseEvents={false}
               pathOptions={{
-                color: point.color || "#1d4ed8",
-                fillColor: point.fillColor || "#3b82f6",
+                color: point.color || "#0d4431",
+                fillColor: point.fillColor || "#2f8f68",
                 fillOpacity: 0.82,
                 weight: 2,
               }}

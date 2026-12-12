@@ -156,8 +156,8 @@ export default function TechnicienPositionPage() {
           position,
           label: "Ma position",
           description: "Point utilisé pour la recherche de proximité",
-          color: "#1d4ed8",
-          fillColor: "#3b82f6",
+          color: "#0d4431",
+          fillColor: "#2f8f68",
         },
       ]
     : [];
