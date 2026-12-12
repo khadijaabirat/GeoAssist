@@ -21,3 +21,30 @@ export async function ajouterNote(id, contenu) {
   const { data } = await api.post(`/interventions/${id}/notes`, { contenu }, config);
   return data;
 }
+
+export async function listerInterventionsProches(params = {}) {
+  const { data } = await api.get("/interventions/proches", {
+    ...config,
+    params,
+  });
+  return data;
+}
+
+export async function prendreEnCharge(id, rayon) {
+  const payload = rayon === undefined || rayon === null ? {} : { rayon };
+  const { data } = await api.patch(
+    `/interventions/${id}/prise-en-charge`,
+    payload,
+    config
+  );
+  return data;
+}
+
+export async function changerStatut(id, statut) {
+  const { data } = await api.patch(
+    `/interventions/${id}/statut`,
+    { statut },
+    config
+  );
+  return data;
+}
