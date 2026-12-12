@@ -3,6 +3,11 @@ const secteurRepository = require("../repositories/secteur.repository");
 
 function normaliserFiltreActif(valeur) {
   if (valeur === undefined || valeur === null || valeur === "") {
+    // US02 : le formulaire de création ne propose que les secteurs actifs.
+    return true;
+  }
+
+  if (valeur === "all" || valeur === "tous") {
     return undefined;
   }
 

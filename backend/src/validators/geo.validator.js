@@ -85,13 +85,18 @@ function champLocationGeoJSON({
   coordonneesRequises = true,
   messageCoordonneesRequises = "Les coordonnées sont requises",
 } = {}) {
+  const champType = {
+    type: String,
+    enum: ["Point"],
+  };
+
+  if (coordonneesRequises) {
+    champType.default = "Point";
+    champType.required = true;
+  }
+
   return {
-    type: {
-      type: String,
-      enum: ["Point"],
-      default: "Point",
-      required: true,
-    },
+    type: champType,
     coordinates: {
       type: [Number],
       required: coordonneesRequises
@@ -105,6 +110,38 @@ function champLocationGeoJSON({
   };
 }
 
+/**
+ * Normalise le champ `location` d'un schéma avant validation :
+ *
+ * - `type: "Point"` est renseigné automatiquement dès que des coordonnées
+ *   sont présentes ;
+ * - le champ est entièrement supprimé lorsqu'aucune coordonnée n'est fournie.
+ *
+ * Sans cette suppression, Mongoose enregistrerait `location: { type: "Point" }`
+ * ou `location: { coordinates: [] }`, ce que l'index 2dsphere refuse
+ * ("Point must be an array or object, instead got type missing").
+ *
+ * @param {import("mongoose").Schema} schema
+ * @param {string} [chemin="location"]
+ */
+function normaliserChampLocation(schema, chemin = "location") {
+  schema.pre("validate", function (next) {
+    const location = this[chemin];
+    const coordinates = location && location.coordinates;
+
+    if (!Array.isArray(coordinates) || coordinates.length === 0) {
+      this[chemin] = undefined;
+      return next();
+    }
+
+    if (!location.type) {
+      this[chemin].type = "Point";
+    }
+
+    next();
+  });
+}
+
 module.exports = {
   LONGITUDE_MIN,
   LONGITUDE_MAX,
@@ -116,4 +153,5 @@ module.exports = {
   validerCoordonnees,
   validerGeoJSONPoint,
   champLocationGeoJSON,
+  normaliserChampLocation,
 };
