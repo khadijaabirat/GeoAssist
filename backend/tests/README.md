@@ -13,8 +13,8 @@ Les repositories sont simulés : aucune base de données n'est nécessaire.
 1. une prise en charge valide affecte le technicien et prépare le statut, le technicien et l'entrée d'historique ;
 2. un technicien indisponible, sans position ou déjà occupé ne peut pas prendre une nouvelle intervention ;
 3. le technicien affecté ne peut pas clôturer une intervention encore au statut `affectee` ;
-4. la validation GeoJSON centralisée (`geo.validator.js`, schémas Zod) ;
-5. les schémas Zod des requêtes et le middleware `valider` (`request.validator.js`).
+4. la validation GeoJSON centralisée (`geo.validator.js`, schémas Joi) ;
+5. les schémas Joi des requêtes et le middleware `valider` (`request.validator.js`).
 
 ## `tests/e2e` — tests d'intégration
 

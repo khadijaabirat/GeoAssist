@@ -1,28 +1,31 @@
 const ApiError = require("../utils/ApiError");
 
-function formaterDetails(error) {
-  return error.issues.map((issue) => ({
-    champ: issue.path.join("."),
-    message: issue.message,
-  }));
-}
+const OPTIONS_VALIDATION = {
+  abortEarly: false,
+  convert: true,
+  stripUnknown: true,
+};
 
 /**
- * Valide une partie de la requête avec un schéma Zod.
+ * Valide une partie de la requête avec un schéma Joi.
  *
  * En cas d'échec, une `ApiError` 400 est transmise au middleware d'erreur
  * avec le détail des champs invalides. En cas de succès, la donnée nettoyée
- * et transformée par Zod remplace la valeur d'origine.
+ * et convertie par Joi remplace la valeur d'origine.
  *
- * @param {import("zod").ZodTypeAny} schema
+ * @param {import("joi").Schema} schema
  * @param {"body"|"query"|"params"} [source="body"]
  */
 function valider(schema, source = "body") {
   return function validerRequete(req, res, next) {
-    const resultat = schema.safeParse(req[source]);
+    const { error, value } = schema.validate(req[source], OPTIONS_VALIDATION);
 
-    if (!resultat.success) {
-      const details = formaterDetails(resultat.error);
+    if (error) {
+      const details = error.details.map((detail) => ({
+        champ: detail.path.join("."),
+        message: detail.message,
+      }));
+
       return next(
         ApiError.badRequest(
           details[0]?.message || "Données invalides",
@@ -31,7 +34,7 @@ function valider(schema, source = "body") {
       );
     }
 
-    req[source] = resultat.data;
+    req[source] = value;
     return next();
   };
 }

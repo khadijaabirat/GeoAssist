@@ -1,16 +1,15 @@
-const { z } = require("zod");
+const Joi = require("joi");
 
 const { pointGeoJSONSchema } = require("./geo.validator");
 
 const IDENTIFIANT_MONGO = /^[a-f\d]{24}$/i;
 
-const MESSAGE_CORPS_JSON =
-  "Le corps de la requête doit être un objet JSON";
+const MESSAGE_CORPS_JSON = "Le corps de la requête doit être un objet JSON";
 
 function corps(shape) {
-  return z.object(shape, {
-    required_error: "Le corps de la requête est requis",
-    invalid_type_error: MESSAGE_CORPS_JSON,
+  return Joi.object(shape).required().messages({
+    "object.base": MESSAGE_CORPS_JSON,
+    "any.required": "Le corps de la requête est requis",
   });
 }
 
@@ -24,69 +23,80 @@ function corps(shape) {
 function texteRequis(label, max, { feminin = false } = {}) {
   const messageRequis = `${label} est ${feminin ? "requise" : "requis"}`;
 
-  return z
-    .string({
-      required_error: messageRequis,
-      invalid_type_error: `${label} doit être une chaîne de caractères`,
-    })
+  return Joi.string()
     .trim()
-    .min(1, messageRequis)
-    .max(max, `${label} ne peut pas dépasser ${max} caractères`);
+    .min(1)
+    .max(max)
+    .required()
+    .messages({
+      "any.required": messageRequis,
+      "string.empty": messageRequis,
+      "string.base": `${label} doit être une chaîne de caractères`,
+      "string.min": messageRequis,
+      "string.max": `${label} ne peut pas dépasser ${max} caractères`,
+    });
 }
 
 function identifiantMongo(label) {
-  return z
-    .string({
-      required_error: `${label} est requis`,
-      invalid_type_error: `${label} doit être une chaîne de caractères`,
-    })
+  return Joi.string()
     .trim()
-    .regex(IDENTIFIANT_MONGO, `${label} est invalide`);
+    .pattern(IDENTIFIANT_MONGO)
+    .required()
+    .messages({
+      "any.required": `${label} est requis`,
+      "string.empty": `${label} est requis`,
+      "string.base": `${label} doit être une chaîne de caractères`,
+      "string.pattern.base": `${label} est invalide`,
+    });
 }
 
-function videEnUndefined(valeur) {
-  return valeur === "" || valeur === null ? undefined : valeur;
-}
+const rayonSchema = Joi.number()
+  .min(0.1)
+  .max(50)
+  .empty("")
+  .optional()
+  .messages({
+    "number.base": "Le rayon doit être un nombre",
+    "number.infinity": "Le rayon doit être un nombre",
+    "number.min": "Le rayon doit être compris entre 0,1 et 50 km",
+    "number.max": "Le rayon doit être compris entre 0,1 et 50 km",
+  });
 
-const rayonSchema = z.preprocess(
-  videEnUndefined,
-  z.coerce
-    .number({
-      required_error: "Le rayon est requis",
-      invalid_type_error: "Le rayon doit être un nombre",
-    })
-    .finite("Le rayon doit être un nombre")
-    .min(0.1, "Le rayon doit être compris entre 0,1 et 50 km")
-    .max(50, "Le rayon doit être compris entre 0,1 et 50 km")
-    .optional()
-);
-
-const dateSchema = z
-  .string({
-    required_error: "Les deux dates sont obligatoires",
-    invalid_type_error: "Dates invalides",
-  })
+const dateSchema = Joi.string()
   .trim()
-  .min(1, "Les deux dates sont obligatoires")
-  .refine(
-    (valeur) => !Number.isNaN(new Date(valeur).getTime()),
-    "Dates invalides"
-  );
+  .required()
+  .custom((valeur, helpers) =>
+    Number.isNaN(new Date(valeur).getTime())
+      ? helpers.error("date.invalide")
+      : valeur
+  )
+  .messages({
+    "any.required": "Les deux dates sont obligatoires",
+    "string.empty": "Les deux dates sont obligatoires",
+    "string.base": "Dates invalides",
+    "date.invalide": "Dates invalides",
+  });
 
 const loginSchema = corps({
-  email: z
-    .string({
-      required_error: "Email et mot de passe sont requis",
-      invalid_type_error: "Email et mot de passe sont requis",
-    })
+  email: Joi.string()
     .trim()
-    .min(1, "Email et mot de passe sont requis"),
-  password: z
-    .string({
-      required_error: "Email et mot de passe sont requis",
-      invalid_type_error: "Email et mot de passe sont requis",
-    })
-    .min(1, "Email et mot de passe sont requis"),
+    .min(1)
+    .required()
+    .messages({
+      "any.required": "Email et mot de passe sont requis",
+      "string.empty": "Email et mot de passe sont requis",
+      "string.base": "Email et mot de passe sont requis",
+      "string.min": "Email et mot de passe sont requis",
+    }),
+  password: Joi.string()
+    .min(1)
+    .required()
+    .messages({
+      "any.required": "Email et mot de passe sont requis",
+      "string.empty": "Email et mot de passe sont requis",
+      "string.base": "Email et mot de passe sont requis",
+      "string.min": "Email et mot de passe sont requis",
+    }),
 });
 
 const creerSiteSchema = corps({
@@ -107,35 +117,41 @@ const creerInterventionSchema = corps({
   description: texteRequis("La description", 2000, { feminin: true }),
 });
 
-const interventionsQuerySchema = z.object({
-  statut: z.preprocess(
-    videEnUndefined,
-    z
-      .enum(["a_prendre_en_charge", "affectee", "en_cours", "terminee"], {
-        errorMap: () => ({ message: "Statut de filtre invalide" }),
-      })
-      .optional()
-  ),
-  secteur: z.preprocess(
-    videEnUndefined,
-    identifiantMongo("L'identifiant du secteur").optional()
-  ),
+const interventionsQuerySchema = Joi.object({
+  statut: Joi.string()
+    .valid("a_prendre_en_charge", "affectee", "en_cours", "terminee")
+    .empty("")
+    .optional()
+    .messages({
+      "any.only": "Statut de filtre invalide",
+      "string.base": "Statut de filtre invalide",
+    }),
+  secteur: identifiantMongo("L'identifiant du secteur")
+    .empty("")
+    .optional(),
 });
 
-const prochesQuerySchema = z.object({
+const prochesQuerySchema = Joi.object({
   rayon: rayonSchema,
 });
 
-const priseEnChargeSchema = corps({
+const priseEnChargeSchema = Joi.object({
   rayon: rayonSchema,
-}).default({});
+})
+  .default({})
+  .messages({
+    "object.base": MESSAGE_CORPS_JSON,
+  });
 
 const changerStatutSchema = corps({
-  statut: z.enum(["en_cours", "terminee"], {
-    errorMap: () => ({
-      message: "Statut non autorisé (en_cours ou terminee)",
+  statut: Joi.string()
+    .valid("en_cours", "terminee")
+    .required()
+    .messages({
+      "any.required": "Statut non autorisé (en_cours ou terminee)",
+      "any.only": "Statut non autorisé (en_cours ou terminee)",
+      "string.base": "Statut non autorisé (en_cours ou terminee)",
     }),
-  }),
 });
 
 const ajouterNoteSchema = corps({
@@ -147,29 +163,29 @@ const positionSchema = corps({
 });
 
 const disponibiliteSchema = corps({
-  disponible: z.boolean({
-    required_error: "Le champ disponible est requis",
-    invalid_type_error: "Le champ disponible doit être un booléen",
-  }),
+  disponible: Joi.boolean()
+    .strict()
+    .required()
+    .messages({
+      "any.required": "Le champ disponible est requis",
+      "boolean.base": "Le champ disponible doit être un booléen",
+    }),
 });
 
-const statistiquesQuerySchema = z.object({
+const statistiquesQuerySchema = Joi.object({
   dateDebut: dateSchema,
   dateFin: dateSchema,
 });
 
-const secteursQuerySchema = z.object({
-  actif: z
-    .string({
-      invalid_type_error: "Le filtre actif doit être un booléen",
-    })
+const secteursQuerySchema = Joi.object({
+  actif: Joi.string()
+    .valid("true", "false", "1", "0", "all", "tous")
+    .empty("")
     .optional()
-    .refine(
-      (valeur) =>
-        valeur === undefined ||
-        ["", "true", "false", "1", "0", "all", "tous"].includes(valeur),
-      "Le filtre actif doit être un booléen"
-    ),
+    .messages({
+      "any.only": "Le filtre actif doit être un booléen",
+      "string.base": "Le filtre actif doit être un booléen",
+    }),
 });
 
 module.exports = {
