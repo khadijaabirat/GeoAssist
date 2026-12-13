@@ -1,3 +1,5 @@
+const { z } = require("zod");
+
 const ApiError = require("../utils/ApiError");
 
 const LONGITUDE_MIN = -180;
@@ -7,80 +9,104 @@ const LATITUDE_MAX = 90;
 
 const MESSAGE_COORDONNEES_GEOJSON =
   "Les coordonnées GeoJSON doivent être [longitude, latitude] avec longitude ∈ [-180, 180] et latitude ∈ [-90, 90]";
- 
+
+const MESSAGE_NOMBRES_FINIS = "Longitude et latitude doivent être des nombres finis";
+const MESSAGE_TABLEAU_COORDONNEES =
+  "Les coordonnées doivent être un tableau de 2 nombres [longitude, latitude]";
+
+/**
+ * Schéma Zod centralisé des coordonnées GeoJSON.
+ *
+ * Une coordonnée est toujours exprimée dans l'ordre GeoJSON :
+ * `[longitude, latitude]`.
+ */
+const coordonneesSchema = z
+  .array(
+    z
+      .number({
+        required_error: MESSAGE_NOMBRES_FINIS,
+        invalid_type_error: MESSAGE_NOMBRES_FINIS,
+      })
+      .finite(MESSAGE_NOMBRES_FINIS),
+    {
+      required_error: MESSAGE_TABLEAU_COORDONNEES,
+      invalid_type_error: MESSAGE_TABLEAU_COORDONNEES,
+    }
+  )
+  .superRefine((coordonnees, ctx) => {
+    if (coordonnees.length !== 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: MESSAGE_TABLEAU_COORDONNEES,
+      });
+      return;
+    }
+
+    const [longitude, latitude] = coordonnees;
+
+    if (longitude < LONGITUDE_MIN || longitude > LONGITUDE_MAX) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [0],
+        message: `La longitude doit être comprise entre ${LONGITUDE_MIN} et ${LONGITUDE_MAX}`,
+      });
+    }
+
+    if (latitude < LATITUDE_MIN || latitude > LATITUDE_MAX) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [1],
+        message: `La latitude doit être comprise entre ${LATITUDE_MIN} et ${LATITUDE_MAX}`,
+      });
+    }
+  });
+
+/**
+ * Schéma Zod d'un point GeoJSON (`{ type: "Point", coordinates: [...] }`).
+ */
+const pointGeoJSONSchema = z.object(
+  {
+    type: z.literal("Point", {
+      errorMap: () => ({
+        message: "Le type de localisation doit être 'Point'",
+      }),
+    }),
+    coordinates: coordonneesSchema,
+  },
+  {
+    required_error: "La localisation doit être un objet GeoJSON Point",
+    invalid_type_error: "La localisation doit être un objet GeoJSON Point",
+  }
+);
+
 function estTableauDeuxNombres(coords) {
   return Array.isArray(coords) && coords.length === 2;
 }
 
- 
 function sontCoordonneesValides(coords) {
-  if (!estTableauDeuxNombres(coords)) {
-    return false;
-  }
-
-  const [longitude, latitude] = coords;
-
-  return (
-    Number.isFinite(longitude) &&
-    Number.isFinite(latitude) &&
-    longitude >= LONGITUDE_MIN &&
-    longitude <= LONGITUDE_MAX &&
-    latitude >= LATITUDE_MIN &&
-    latitude <= LATITUDE_MAX
-  );
+  return coordonneesSchema.safeParse(coords).success;
 }
- 
+
 function validerCoordonnees(coords) {
-  if (!estTableauDeuxNombres(coords)) {
-    throw ApiError.badRequest(
-      "Les coordonnées doivent être un tableau de 2 nombres [longitude, latitude]"
-    );
-  }
+  const resultat = coordonneesSchema.safeParse(coords);
 
-  const [longitude, latitude] = coords;
-
-  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) {
-    throw ApiError.badRequest(
-      "Longitude et latitude doivent être des nombres finis"
-    );
-  }
-
-  if (longitude < LONGITUDE_MIN || longitude > LONGITUDE_MAX) {
-    throw ApiError.badRequest(
-      `La longitude doit être comprise entre ${LONGITUDE_MIN} et ${LONGITUDE_MAX}`
-    );
-  }
-
-  if (latitude < LATITUDE_MIN || latitude > LATITUDE_MAX) {
-    throw ApiError.badRequest(
-      `La latitude doit être comprise entre ${LATITUDE_MIN} et ${LATITUDE_MAX}`
-    );
+  if (!resultat.success) {
+    throw ApiError.badRequest(resultat.error.issues[0].message);
   }
 
   return true;
 }
 
- 
 function validerGeoJSONPoint(value) {
-  if (!value || typeof value !== "object") {
-    throw ApiError.badRequest(
-      "La localisation doit être un objet GeoJSON Point"
-    );
+  const resultat = pointGeoJSONSchema.safeParse(value);
+
+  if (!resultat.success) {
+    throw ApiError.badRequest(resultat.error.issues[0].message);
   }
 
-  if (value.type !== "Point") {
-    throw ApiError.badRequest("Le type de localisation doit être 'Point'");
-  }
-
-  if (!Array.isArray(value.coordinates)) {
-    throw ApiError.badRequest(
-      "Les coordonnées doivent être un tableau de 2 nombres [longitude, latitude]"
-    );
-  }
-
-  return validerCoordonnees(value.coordinates);
+  return true;
 }
- 
+
 function champLocationGeoJSON({
   coordonneesRequises = true,
   messageCoordonneesRequises = "Les coordonnées sont requises",
@@ -148,6 +174,8 @@ module.exports = {
   LATITUDE_MIN,
   LATITUDE_MAX,
   MESSAGE_COORDONNEES_GEOJSON,
+  coordonneesSchema,
+  pointGeoJSONSchema,
   estTableauDeuxNombres,
   sontCoordonneesValides,
   validerCoordonnees,

@@ -13,7 +13,8 @@ Les repositories sont simulés : aucune base de données n'est nécessaire.
 1. une prise en charge valide affecte le technicien et prépare le statut, le technicien et l'entrée d'historique ;
 2. un technicien indisponible, sans position ou déjà occupé ne peut pas prendre une nouvelle intervention ;
 3. le technicien affecté ne peut pas clôturer une intervention encore au statut `affectee` ;
-4. la validation GeoJSON centralisée (`geo.validator.js`).
+4. la validation GeoJSON centralisée (`geo.validator.js`, schémas Zod) ;
+5. les schémas Zod des requêtes et le middleware `valider` (`request.validator.js`).
 
 ## `tests/e2e` — tests d'intégration
 
@@ -24,7 +25,7 @@ Un vrai serveur **MongoDB en mémoire** (`mongodb-memory-server`) et **supertest
 
 > Le premier lancement télécharge un binaire `mongod` (environ 80 Mo) puis le met en cache. Aucune installation de MongoDB n'est requise pour lancer les tests.
 
-Résultat attendu : **4 suites, 65 tests**.
+Résultat attendu : **5 suites, 78 tests**.
 
 ## `npm run smoke` — vérification sur un vrai serveur
 

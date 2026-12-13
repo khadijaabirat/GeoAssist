@@ -35,15 +35,16 @@ GeoAssist permet aux **clients** de déclarer des pannes sur leurs sites géoloc
 Le backend suit une architecture en couches :
 
 ```
-routes → contrôleurs → services → repositories → modèles Mongoose
+routes → middlewares (auth, rôles, Zod) → contrôleurs → services → repositories → modèles Mongoose
 ```
 
 - **routes** : définition des URLs, des méthodes HTTP et des middlewares.
 - **contrôleurs** : lecture de la requête, appel du service, réponse HTTP.
-- **services** : règles métier, validations, autorisations.
+- **services** : règles métier, validations métier, autorisations.
 - **repositories** : accès aux données et agrégations MongoDB.
 - **modèles** : schémas Mongoose, validations, index.
-- **middlewares** : authentification JWT, contrôle de rôle, gestion centralisée des erreurs.
+- **middlewares** : authentification JWT, contrôle de rôle, validation Zod des requêtes, gestion centralisée des erreurs.
+- **validators** : schémas **Zod** des corps/query et validation GeoJSON centralisée.
 
 Le frontend est organisé en `pages`, `components`, `context` et `api` ; la session utilisateur est conservée via `AuthContext` et un token JWT stocké dans le navigateur.
 
@@ -184,23 +185,25 @@ cd backend
 npm test
 ```
 
-Résultat attendu : **4 suites, 65 tests**.
+Résultat attendu : **5 suites, 78 tests**.
 
 ```text
 PASS tests/unit/geo.validator.test.js
+PASS tests/unit/request.validator.test.js
 PASS tests/unit/intervention.service.test.js
 PASS tests/e2e/seed.test.js
 PASS tests/e2e/api.e2e.test.js
 
-Test Suites: 4 passed, 4 total
-Tests:       65 passed, 65 total
+Test Suites: 5 passed, 5 total
+Tests:       78 passed, 78 total
 ```
 
 Couverture :
 
 1. **Unitaires métier** : prise en charge valide (statut, technicien, historique), refus d'un technicien indisponible / sans position / déjà occupé, refus de clôture d'une intervention encore `affectee`, validation GeoJSON centralisée.
-2. **Intégration API** : authentification et rôles, isolation des données entre clients, filtres statut/secteur, validation GeoJSON, recherche `$geoNear` (tri et rayon), prise en charge concurrente, cycle de vie complet, notes, statistiques par secteur.
-3. **Intégration du seed** : volumes, cohérence des statuts, verrou `missionActive`, distances et exemple de statistiques du cahier des charges (2 clôtures à 30 et 90 min + 1 ouverte → total 3, moyenne 60 min).
+2. **Validation des requêtes (Zod)** : schémas de connexion, sites, interventions, notes, position, disponibilité, rayon, filtres et statistiques ; middleware `valider` et format des erreurs 400.
+3. **Intégration API** : authentification et rôles, isolation des données entre clients, filtres statut/secteur, validation GeoJSON, recherche `$geoNear` (tri et rayon), prise en charge concurrente, cycle de vie complet, notes, statistiques par secteur.
+4. **Intégration du seed** : volumes, cohérence des statuts, verrou `missionActive`, distances et exemple de statistiques du cahier des charges (2 clôtures à 30 et 90 min + 1 ouverte → total 3, moyenne 60 min).
 
 > `mongodb-memory-server` télécharge un binaire `mongod` au premier lancement (environ 80 Mo). Les lancements suivants utilisent le cache local. Aucune installation de MongoDB n'est nécessaire pour `npm test`.
 
@@ -291,9 +294,30 @@ Le serveur valide :
 
 Cette validation est **centralisée dans `backend/src/validators/geo.validator.js`** et réutilisée partout :
 
+- les schémas sont construits avec **Zod** (`coordonneesSchema`, `pointGeoJSONSchema`) puis exposés via `validerGeoJSONPoint` / `validerCoordonnees` ;
 - les modèles `User`, `Site` et `Intervention` utilisent la même définition de champ `location` ;
 - les services (`site`, `technicien`, `intervention`) appellent `validerGeoJSONPoint` / `validerCoordonnees` avant d'enregistrer une position ;
 - aucun contrôle de bornes n'est dupliqué dans les modèles ou les services.
+
+### Validation des requêtes avec Zod
+
+Toutes les entrées HTTP (corps JSON et query strings) sont validées par des schémas **Zod** déclarés dans `backend/src/validators/request.validator.js`. Le middleware `valider(schema, source)` :
+
+- nettoie et transforme les données (`trim`, conversion du rayon en nombre) ;
+- rejette les champs manquants ou invalides en **400**, avec un message lisible et le détail `error.details` (`champ` + `message`) ;
+- s'exécute après l'authentification et le contrôle de rôle, juste avant le contrôleur.
+
+Exemple d'application sur une route :
+
+```js
+router.post(
+  "/",
+  authMiddleware,
+  roleGuard(["client"]),
+  valider(creerSiteSchema),
+  creerSite
+);
+```
 
 Les index géospatiaux `2dsphere` sont déclarés sur :
 
@@ -380,7 +404,7 @@ curl "http://localhost:5000/api/statistiques/secteurs?dateDebut=2026-12-01&dateF
 |---|---|
 | `200` | Succès |
 | `201` | Création réussie |
-| `400` | Donnée invalide (GeoJSON, rayon, dates, note vide…) |
+| `400` | Donnée invalide (champ requis, GeoJSON, rayon, dates, note vide…), message + `error.details` |
 | `401` | Token absent, invalide ou expiré |
 | `403` | Rôle non autorisé ou ressource d'un autre utilisateur |
 | `404` | Ressource introuvable |
@@ -476,6 +500,7 @@ Pipeline :
 | Dépendance | Rôle |
 |---|---|
 | `express` | Framework HTTP et routage |
+| `zod` | Validation et nettoyage des corps/query HTTP et des coordonnées GeoJSON |
 | `mongoose` | Modélisation MongoDB, validation, index, agrégations |
 | `jsonwebtoken` | Création et vérification des JWT |
 | `bcryptjs` | Hachage des mots de passe |
@@ -513,14 +538,14 @@ GeoAssist/
 │   ├── src/
 │   │   ├── config/          # env, connexion MongoDB, spec OpenAPI
 │   │   ├── controllers/     # couche HTTP
-│   │   ├── middlewares/     # auth, rôles, erreurs, 404
+│   │   ├── middlewares/     # auth, rôles, validation Zod, erreurs, 404
 │   │   ├── models/          # schémas Mongoose
 │   │   ├── repositories/    # accès données et agrégations
 │   │   ├── routes/          # définition des endpoints
 │   │   ├── scripts/         # seed.js, start-db.js, smoke-test.js
 │   │   ├── services/        # règles métier
 │   │   ├── utils/           # ApiError, helpers
-│   │   ├── validators/      # validation GeoJSON
+│   │   ├── validators/      # schémas Zod (requêtes + GeoJSON)
 │   │   ├── app.js           # configuration Express
 │   │   └── server.js        # démarrage
 │   ├── tests/
