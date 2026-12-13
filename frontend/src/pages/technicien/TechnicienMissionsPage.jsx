@@ -159,17 +159,21 @@ export default function TechnicienMissionsPage() {
               <tbody>
                 {missions.map((mission) => (
                   <tr key={mission._id}>
-                    <td>
+                    <td data-label="Mission">
                       <strong>{mission.titre}</strong>
                       <div className="cell-note">{mission.description}</div>
                     </td>
-                    <td>{mission.site?.nom || "—"}</td>
-                    <td>{mission.secteur?.libelle || "—"}</td>
-                    <td>
+                    <td data-label="Site">{mission.site?.nom || "—"}</td>
+                    <td data-label="Secteur">
+                      {mission.secteur?.libelle || "—"}
+                    </td>
+                    <td data-label="Statut">
                       <StatutBadge statut={mission.statut} />
                     </td>
-                    <td>{formatDateHeure(mission.dateCreation)}</td>
-                    <td>
+                    <td data-label="Créée le">
+                      {formatDateHeure(mission.dateCreation)}
+                    </td>
+                    <td className="cell-actions">
                       <Link
                         className="btn btn-secondary btn-sm"
                         to={`/technicien/missions/${mission._id}`}

@@ -237,23 +237,25 @@ export default function TechnicienProximityPage() {
                 <tbody>
                   {resultats.map((intervention) => (
                     <tr key={intervention._id}>
-                      <td>
+                      <td data-label="Demande">
                         <strong>{intervention.titre}</strong>
                         <div className="cell-note">
                           {intervention.description}
                         </div>
                       </td>
-                      <td>{intervention.site?.nom || "—"}</td>
-                      <td>{intervention.secteur?.libelle || "—"}</td>
-                      <td>
+                      <td data-label="Site">{intervention.site?.nom || "—"}</td>
+                      <td data-label="Secteur">
+                        {intervention.secteur?.libelle || "—"}
+                      </td>
+                      <td data-label="Distance">
                         {intervention.distance !== undefined
                           ? `${Number(intervention.distance).toFixed(1)} km`
                           : "—"}
                       </td>
-                      <td>
+                      <td data-label="Statut">
                         <StatutBadge statut={intervention.statut} />
                       </td>
-                      <td>
+                      <td className="cell-actions">
                         <button
                           className="btn btn-primary btn-sm"
                           type="button"

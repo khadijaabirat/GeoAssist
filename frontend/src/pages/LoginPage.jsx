@@ -153,14 +153,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          <div className="demo-box">
-            <strong>Compte de démonstration</strong>
-            <span>
-              <code>client.alpha@geoassist.test</code> ·{" "}
-              <code>Password123!</code>
-            </span>
-          </div>
         </section>
       </div>
     </div>
