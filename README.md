@@ -35,15 +35,16 @@ GeoAssist permet aux **clients** de déclarer des pannes sur leurs sites géoloc
 Le backend suit une architecture en couches :
 
 ```
-routes → contrôleurs → services → repositories → modèles Mongoose
+routes → middlewares (auth, rôles, Joi) → contrôleurs → services → repositories → modèles Mongoose
 ```
 
 - **routes** : définition des URLs, des méthodes HTTP et des middlewares.
 - **contrôleurs** : lecture de la requête, appel du service, réponse HTTP.
-- **services** : règles métier, validations, autorisations.
+- **services** : règles métier, validations métier, autorisations.
 - **repositories** : accès aux données et agrégations MongoDB.
 - **modèles** : schémas Mongoose, validations, index.
-- **middlewares** : authentification JWT, contrôle de rôle, gestion centralisée des erreurs.
+- **middlewares** : authentification JWT, contrôle de rôle, validation Joi des requêtes, gestion centralisée des erreurs.
+- **validators** : schémas **Joi** des corps/query et validation GeoJSON centralisée.
 
 Le frontend est organisé en `pages`, `components`, `context` et `api` ; la session utilisateur est conservée via `AuthContext` et un token JWT stocké dans le navigateur.
 
@@ -61,7 +62,7 @@ Le frontend est organisé en `pages`, `components`, `context` et `api` ; la sess
 
 ```bash
 # 1. Cloner le dépôt
-git clone <lien-github>
+git clone https://github.com/khadijaabirat/GeoAssist.git
 cd GeoAssist
 
 # 2. Installer le backend
@@ -76,6 +77,23 @@ cp .env.example .env    # si un fichier exemple est fourni
 ```
 
 > Sur Windows PowerShell, remplacer `cp` par `Copy-Item`.
+
+### Démarrer MongoDB
+
+Trois options, au choix :
+
+1. **MongoDB Atlas** (aucune installation) : créer un cluster gratuit et coller sa chaîne de connexion dans `MONGO_URI`.
+2. **MongoDB Community Server** : l'installateur officiel installe `mongod` comme service Windows, démarré automatiquement.
+3. **Archive ZIP + `npm run db`** : décompresser l'archive dans `%USERPROFILE%\mongodb`, puis lancer :
+
+```bash
+cd backend
+npm run db
+```
+
+Le script `npm run db` cherche `mongod` dans `%USERPROFILE%\mongodb\bin`, dans `%ProgramFiles%\MongoDB\Server\<version>\bin` ou dans `MONGOD_BIN`, puis démarre une instance locale sur `127.0.0.1:27017`. Les données sont stockées dans `%LOCALAPPDATA%\GeoAssist\mongodb-data` (hors du dépôt, pour ne pas synchroniser la base avec OneDrive ou Git).
+
+> MongoDB Compass, Studio 3T ou l'extension MongoDB de VS Code sont des **clients graphiques** : ils ne remplacent pas le serveur `mongod`.
 
 ---
 
@@ -101,7 +119,7 @@ En l'absence de `MONGO_URI`, le serveur démarre quand même et expose `/api/hea
 Le script d'initialisation crée un jeu de données complet :
 
 - **2 comptes clients**
-- **2 comptes techniciens**
+- **3 comptes techniciens** (un libre, deux avec une mission active)
 - **3 secteurs** (2 actifs, 1 inactif)
 - **6 sites géolocalisés**
 - **10 interventions** avec différents statuts (5 ouvertes, 1 affectée, 1 en cours, 3 terminées)
@@ -113,14 +131,15 @@ npm run seed
 
 Comptes de démonstration (mot de passe : `Password123!`) :
 
-| Rôle | E-mail |
-|---|---|
-| Client | `client.alpha@geoassist.test` |
-| Client | `client.beta@geoassist.test` |
-| Technicien | `tech.youssef@geoassist.test` |
-| Technicien | `tech.salma@geoassist.test` |
+| Rôle | E-mail | État |
+|---|---|---|
+| Client | `client.alpha@geoassist.test` | 5 interventions |
+| Client | `client.beta@geoassist.test` | 5 interventions |
+| Technicien | `tech.youssef@geoassist.test` | libre, à 1 km des demandes |
+| Technicien | `tech.salma@geoassist.test` | mission `en_cours` |
+| Technicien | `tech.karim@geoassist.test` | mission `affectee` |
 
-> `tech.youssef` est libre et peut servir à démontrer la recherche de proximité et la prise en charge. `tech.salma` a déjà des missions actives (une affectée, une en cours) : elle illustre le blocage d'un technicien déjà occupé.
+> `tech.youssef` est libre et peut servir à démontrer la recherche de proximité et la prise en charge. `tech.salma` et `tech.karim` ont déjà une mission active : ils illustrent le blocage d'un technicien déjà occupé (un technicien ne peut avoir qu'une seule mission active, le jeu de données respecte cette règle).
 
 Les sites sont répartis de **1 km à 60 km** de la position du technicien Youssef, ce qui permet de tester :
 
@@ -156,18 +175,51 @@ curl http://localhost:5000/api/health
 
 ## Tests
 
-Les tests unitaires métier sont exécutés avec **Jest**. Ils simulent les repositories : aucune base MongoDB n'est nécessaire.
+Deux niveaux de tests sont exécutés avec **Jest** :
+
+- **tests unitaires** (`tests/unit`) : repositories simulés, aucune base nécessaire ;
+- **tests d'intégration** (`tests/e2e`) : un vrai serveur **MongoDB en mémoire** (`mongodb-memory-server`), l'application Express réelle et **supertest** — routes, middlewares, services, modèles et agrégations sont réellement exécutés.
 
 ```bash
 cd backend
 npm test
 ```
 
-Couverture fonctionnelle :
+Résultat attendu : **5 suites, 78 tests**.
 
-1. une prise en charge valide affecte le technicien et prépare la mise à jour du statut, du technicien et de l'historique ;
-2. un technicien indisponible, sans position ou déjà occupé ne peut pas prendre une nouvelle intervention ;
-3. le technicien affecté ne peut pas clôturer une intervention encore au statut `affectee`.
+```text
+PASS tests/unit/geo.validator.test.js
+PASS tests/unit/request.validator.test.js
+PASS tests/unit/intervention.service.test.js
+PASS tests/e2e/seed.test.js
+PASS tests/e2e/api.e2e.test.js
+
+Test Suites: 5 passed, 5 total
+Tests:       78 passed, 78 total
+```
+
+Couverture :
+
+1. **Unitaires métier** : prise en charge valide (statut, technicien, historique), refus d'un technicien indisponible / sans position / déjà occupé, refus de clôture d'une intervention encore `affectee`, validation GeoJSON centralisée.
+2. **Validation des requêtes (Joi)** : schémas de connexion, sites, interventions, notes, position, disponibilité, rayon, filtres et statistiques ; middleware `valider` et format des erreurs 400.
+3. **Intégration API** : authentification et rôles, isolation des données entre clients, filtres statut/secteur, validation GeoJSON, recherche `$geoNear` (tri et rayon), prise en charge concurrente, cycle de vie complet, notes, statistiques par secteur.
+4. **Intégration du seed** : volumes, cohérence des statuts, verrou `missionActive`, distances et exemple de statistiques du cahier des charges (2 clôtures à 30 et 90 min + 1 ouverte → total 3, moyenne 60 min).
+
+> `mongodb-memory-server` télécharge un binaire `mongod` au premier lancement (environ 80 Mo). Les lancements suivants utilisent le cache local. Aucune installation de MongoDB n'est nécessaire pour `npm test`.
+
+### Vérification sur un vrai serveur MongoDB
+
+En complément des tests automatisés, un scénario de fumée valide l'API réelle connectée à MongoDB :
+
+```bash
+cd backend
+npm run db       # terminal 1 : démarre mongod sur 127.0.0.1:27017
+npm run seed     # terminal 2 : jeu de données de démonstration
+npm start        # terminal 3 : API sur http://localhost:5000
+npm run smoke    # terminal 4 : 44 vérifications de bout en bout
+```
+
+Résultat attendu : `[smoke] Résultat : 44 OK, 0 échec(s)`. Le scénario couvre la santé de l'API, l'authentification et les rôles, l'isolation des sites, la validation GeoJSON, le filtrage des interventions, la recherche `$geoNear` triée par distance avec exclusion par rayon, la prise en charge concurrente, le cycle de vie complet avec historique et notes, les statistiques par secteur et le refus des requêtes non autorisées.
 
 ---
 
@@ -242,9 +294,30 @@ Le serveur valide :
 
 Cette validation est **centralisée dans `backend/src/validators/geo.validator.js`** et réutilisée partout :
 
+- les schémas sont construits avec **Joi** (`coordonneesSchema`, `pointGeoJSONSchema`) puis exposés via `validerGeoJSONPoint` / `validerCoordonnees` ;
 - les modèles `User`, `Site` et `Intervention` utilisent la même définition de champ `location` ;
 - les services (`site`, `technicien`, `intervention`) appellent `validerGeoJSONPoint` / `validerCoordonnees` avant d'enregistrer une position ;
 - aucun contrôle de bornes n'est dupliqué dans les modèles ou les services.
+
+### Validation des requêtes avec Joi
+
+Toutes les entrées HTTP (corps JSON et query strings) sont validées par des schémas **Joi** déclarés dans `backend/src/validators/request.validator.js`. Le middleware `valider(schema, source)` :
+
+- nettoie et convertit les données (`trim`, conversion du rayon en nombre) ;
+- rejette les champs manquants ou invalides en **400**, avec un message lisible et le détail `error.details` (`champ` + `message`) ;
+- s'exécute après l'authentification et le contrôle de rôle, juste avant le contrôleur.
+
+Exemple d'application sur une route :
+
+```js
+router.post(
+  "/",
+  authMiddleware,
+  roleGuard(["client"]),
+  valider(creerSiteSchema),
+  creerSite
+);
+```
 
 Les index géospatiaux `2dsphere` sont déclarés sur :
 
@@ -260,6 +333,8 @@ Chaque intervention contient une **copie de la position de son site**, ce qui pe
 
 ## Contrat d'API
 
+### Authentification
+
 Toutes les routes (sauf login) exigent l'en-tête :
 
 ```
@@ -270,7 +345,7 @@ Authorization: Bearer <token>
 |---|---|---|---|
 | `POST` | `/api/auth/login` | Public | Connexion, retourne un JWT |
 | `GET` | `/api/auth/me` | Authentifié | Profil du compte courant |
-| `GET` | `/api/secteurs?actif=true` | Client | Catalogue des secteurs (filtre facultatif) |
+| `GET` | `/api/secteurs?actif=` | Client | Secteurs **actifs** par défaut ; `actif=false` ou `actif=all` pour élargir |
 | `GET` | `/api/sites` | Client | Sites du compte connecté |
 | `POST` | `/api/sites` | Client | Création d'un site localisé |
 | `PATCH` | `/api/sites/:id` | Client propriétaire | Modification du nom et de l'adresse |
@@ -329,7 +404,7 @@ curl "http://localhost:5000/api/statistiques/secteurs?dateDebut=2026-12-01&dateF
 |---|---|
 | `200` | Succès |
 | `201` | Création réussie |
-| `400` | Donnée invalide (GeoJSON, rayon, dates, note vide…) |
+| `400` | Donnée invalide (champ requis, GeoJSON, rayon, dates, note vide…), message + `error.details` |
 | `401` | Token absent, invalide ou expiré |
 | `403` | Rôle non autorisé ou ressource d'un autre utilisateur |
 | `404` | Ressource introuvable |
@@ -425,6 +500,7 @@ Pipeline :
 | Dépendance | Rôle |
 |---|---|
 | `express` | Framework HTTP et routage |
+| `joi` | Validation et nettoyage des corps/query HTTP et des coordonnées GeoJSON |
 | `mongoose` | Modélisation MongoDB, validation, index, agrégations |
 | `jsonwebtoken` | Création et vérification des JWT |
 | `bcryptjs` | Hachage des mots de passe |
@@ -438,8 +514,9 @@ Pipeline :
 | Dépendance | Rôle |
 |---|---|
 | `nodemon` | Rechargement automatique en développement |
-| `jest` | Framework de tests unitaires |
-| `supertest` | Tests d'API HTTP (disponible) |
+| `jest` | Framework de tests unitaires et d'intégration |
+| `supertest` | Appels HTTP sur l'application Express dans les tests |
+| `mongodb-memory-server` | Serveur MongoDB réel en mémoire pour les tests, sans installation |
 
 ### Frontend
 
@@ -459,19 +536,21 @@ Pipeline :
 GeoAssist/
 ├── backend/
 │   ├── src/
-│   │   ├── config/          # env, connexion MongoDB
+│   │   ├── config/          # env, connexion MongoDB, spec OpenAPI
 │   │   ├── controllers/     # couche HTTP
-│   │   ├── middlewares/     # auth, rôles, erreurs, 404
+│   │   ├── middlewares/     # auth, rôles, validation Joi, erreurs, 404
 │   │   ├── models/          # schémas Mongoose
 │   │   ├── repositories/    # accès données et agrégations
 │   │   ├── routes/          # définition des endpoints
-│   │   ├── scripts/         # seed.js
+│   │   ├── scripts/         # seed.js, start-db.js, smoke-test.js
 │   │   ├── services/        # règles métier
 │   │   ├── utils/           # ApiError, helpers
-│   │   ├── validators/      # validation GeoJSON
+│   │   ├── validators/      # schémas Joi (requêtes + GeoJSON)
 │   │   ├── app.js           # configuration Express
 │   │   └── server.js        # démarrage
-│   ├── tests/unit/          # tests Jest
+│   ├── tests/
+│   │   ├── unit/            # tests unitaires (mocks)
+│   │   └── e2e/             # tests d'intégration (MongoDB en mémoire)
 │   ├── .env.example
 │   ├── jest.config.js
 │   └── package.json

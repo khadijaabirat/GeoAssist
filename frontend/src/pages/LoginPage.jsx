@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import Brand from "../components/Brand.jsx";
 import ErrorBanner from "../components/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext.jsx";
@@ -74,60 +75,86 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
-      <section className="card login-card stack">
-        <h1 style={{ margin: 0 }}>Connexion</h1>
+      <div className="login-stage">
+        <aside className="login-aside">
+          <span className="login-eyebrow">Maintenance de proximité</span>
+          <h1>Le bon technicien, au bon endroit.</h1>
+          <p className="login-lead">
+            Signalez une panne, trouvez l'intervention la plus proche et suivez
+            chaque étape jusqu'à la clôture.
+          </p>
+          <ul className="login-points">
+            <li>
+              <span>01</span> Sites cartographiés en GeoJSON
+            </li>
+            <li>
+              <span>02</span> Recherche par rayon et disponibilité
+            </li>
+            <li>
+              <span>03</span> Journal et notes partagés
+            </li>
+          </ul>
+          <span className="login-aside-foot">
+            GeoAssist · Plateforme d'interventions
+          </span>
+        </aside>
 
-        {error ? (
-          <ErrorBanner error={error} onClose={() => setError("")} />
-        ) : null}
+        <section className="card login-card stack">
+          <header className="login-card-head">
+            <Brand compact />
+            <h2>Connexion</h2>
+            <p className="muted">
+              Accédez à votre espace client ou technicien.
+            </p>
+          </header>
 
-        <form className="stack" onSubmit={handleSubmit}>
-          <label className="field" htmlFor="email">
-            E-mail
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </label>
+          {error ? (
+            <ErrorBanner error={error} onClose={() => setError("")} />
+          ) : null}
 
-          <label className="field" htmlFor="password">
-            Mot de passe
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          <form className="stack" onSubmit={handleSubmit}>
+            <label className="field" htmlFor="email">
+              E-mail
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </label>
 
-          <button
-            className="btn btn-primary"
-            type="submit"
-            disabled={loading}
-            style={{ width: "100%" }}
-          >
-            {loading ? (
-              <>
-                <span className="spinner spinner-sm" aria-hidden="true" />
-                Connexion...
-              </>
-            ) : (
-              "Se connecter"
-            )}
-          </button>
-        </form>
+            <label className="field" htmlFor="password">
+              Mot de passe
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
 
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          Compte de démonstration : <code>client.alpha@geoassist.test</code> /
-          <code>Password123!</code>
-        </p>
-      </section>
+            <button
+              className="btn btn-primary"
+              type="submit"
+              disabled={loading}
+              style={{ width: "100%" }}
+            >
+              {loading ? (
+                <>
+                  <span className="spinner spinner-sm" aria-hidden="true" />
+                  Connexion...
+                </>
+              ) : (
+                "Se connecter"
+              )}
+            </button>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }

@@ -93,8 +93,8 @@ export default function ClientSitesPage() {
         id: "selection-site",
         position,
         label: "Position du nouveau site",
-        color: "#b91c1c",
-        fillColor: "#f97316",
+        color: "#8f3a1c",
+        fillColor: "#c4552d",
         radius: 10,
       });
     }
@@ -403,11 +403,11 @@ export default function ClientSitesPage() {
 
                     return (
                       <tr key={site._id}>
-                        <td>
+                        <td data-label="Site">
                           <strong>{site.nom}</strong>
                         </td>
-                        <td>{site.adresse}</td>
-                        <td>
+                        <td data-label="Adresse">{site.adresse}</td>
+                        <td data-label="Secteur">
                           {libelleSecteur(site.secteur)}
                           {codeSecteur(site.secteur) ? (
                             <span className="secteur-code">
@@ -415,11 +415,11 @@ export default function ClientSitesPage() {
                             </span>
                           ) : null}
                         </td>
-                        <td className="cell-coords">
+                        <td className="cell-coords" data-label="Coordonnées">
                           {texteCoordonnees(site.location)}
                         </td>
-                        <td>{formatDate(site.createdAt)}</td>
-                        <td>
+                        <td data-label="Créé le">{formatDate(site.createdAt)}</td>
+                        <td className="cell-actions">
                           <div className="actions">
                             <button
                               className="btn btn-secondary btn-sm"

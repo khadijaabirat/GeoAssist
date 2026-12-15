@@ -369,19 +369,23 @@ export default function ClientInterventionsPage() {
                 <tbody>
                   {interventions.map((intervention) => (
                     <tr key={intervention._id}>
-                      <td>
+                      <td data-label="Signalement">
                         <strong>{intervention.titre}</strong>
                         <div className="cell-note">
                           {intervention.description}
                         </div>
                       </td>
-                      <td>{intervention.site?.nom || "—"}</td>
-                      <td>{intervention.secteur?.libelle || "—"}</td>
-                      <td>
+                      <td data-label="Site">{intervention.site?.nom || "—"}</td>
+                      <td data-label="Secteur">
+                        {intervention.secteur?.libelle || "—"}
+                      </td>
+                      <td data-label="Statut">
                         <StatutBadge statut={intervention.statut} />
                       </td>
-                      <td>{formatDateHeure(intervention.dateCreation)}</td>
-                      <td>
+                      <td data-label="Créé le">
+                        {formatDateHeure(intervention.dateCreation)}
+                      </td>
+                      <td className="cell-actions">
                         <Link
                           className="btn btn-secondary btn-sm"
                           to={`/client/interventions/${intervention._id}`}

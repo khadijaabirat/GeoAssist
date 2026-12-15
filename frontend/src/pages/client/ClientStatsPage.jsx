@@ -183,10 +183,10 @@ export default function ClientStatsPage() {
                 <tbody>
                   {lignes.map((ligne, index) => (
                     <tr key={`${ligne.secteur || "secteur"}-${index}`}>
-                      <td>{ligne.secteur || "Secteur inconnu"}</td>
-                      <td>{ligne.total ?? 0}</td>
-                      <td>{ligne.terminees ?? 0}</td>
-                      <td>
+                      <td data-label="Secteur">{ligne.secteur || "Secteur inconnu"}</td>
+                      <td data-label="Total">{ligne.total ?? 0}</td>
+                      <td data-label="Terminées">{ligne.terminees ?? 0}</td>
+                      <td data-label="Délai moyen">
                         {ligne.delaiMoyen === null ||
                         ligne.delaiMoyen === undefined ? (
                           <span className="muted">Non renseigné</span>

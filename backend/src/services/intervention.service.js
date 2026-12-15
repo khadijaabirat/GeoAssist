@@ -79,7 +79,7 @@ async function creerIntervention(clientId, siteId, titre, description) {
     },
   ];
 
-  return interventionRepository.create({
+  const intervention = await interventionRepository.create({
     titre: String(titre).trim(),
     description: String(description).trim(),
     client: clientId,
@@ -90,6 +90,9 @@ async function creerIntervention(clientId, siteId, titre, description) {
     historique,
     notes: [],
   });
+
+  // Le client reçoit directement les références peuplées (site, secteur...).
+  return (await interventionRepository.findById(intervention._id)) || intervention;
 }
 
 async function getInterventions(user, queryParams = {}) {
@@ -163,7 +166,7 @@ async function prendreEnCharge(user, interventionId, rayonKm) {
     throw ApiError.forbidden("Vous devez déclarer votre disponibilité");
   }
 
-  const [longitude, latitude] = getCoordonneesTechnicien(user);
+  getCoordonneesTechnicien(user);
   const rayon = normaliserRayon(rayonKm);
 
   const verrou = await technicienRepository.acquerirVerrouMission(user._id);
@@ -177,14 +180,12 @@ async function prendreEnCharge(user, interventionId, rayonKm) {
       throw ApiError.conflict("Vous avez déjà une intervention active");
     }
 
-    const dansRayon = await interventionRepository.estDansRayon(
-      interventionId,
-      longitude,
-      latitude,
-      rayon * 1000
+    const interventionsProches = await getInterventionsProches(user, { rayon });
+    const estProche = interventionsProches.some(
+      (intervention) => String(intervention._id) === String(interventionId)
     );
 
-    if (!dansRayon) {
+    if (!estProche) {
       throw ApiError.conflict(
         "Cette intervention ne figure plus parmi les interventions disponibles à proximité"
       );
