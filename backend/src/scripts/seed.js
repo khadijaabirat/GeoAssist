@@ -84,10 +84,7 @@ async function seed() {
       positionUpdatedAt: new Date(),
       missionActive: true,
     },
-    {
-      // Troisième technicien : il porte la mission « affectée ».
-      // Un technicien ne peut avoir qu'une seule mission active, on ne peut
-      // donc pas attribuer deux missions actives à la même personne.
+    { 
       nom: "Karim Benali",
       email: "tech.karim@geoassist.test",
       password: "Password123!",
@@ -107,60 +104,59 @@ async function seed() {
         adresse: "12 rue des Palmiers, Casablanca",
         client: clientAlpha._id,
         secteur: secteurNord._id,
-        location: point(-7.5898, 33.5821), // ~1 km
+        location: point(-7.5898, 33.5821),  
       },
       {
         nom: "Atelier Alpha Est",
         adresse: "45 avenue de l'Industrie, Casablanca",
         client: clientAlpha._id,
         secteur: secteurNord._id,
-        location: point(-7.56, 33.5731), // ~2,8 km
+        location: point(-7.56, 33.5731),  
       },
       {
         nom: "Dépôt Alpha Sud",
         adresse: "8 boulevard du Port, Casablanca",
         client: clientAlpha._id,
         secteur: secteurSud._id,
-        location: point(-7.5898, 33.545), // ~3,1 km
+        location: point(-7.5898, 33.545),  
       },
       {
         nom: "Usine Beta Nord",
         adresse: "3 zone industrielle Nord, Casablanca",
         client: clientBeta._id,
         secteur: secteurNord._id,
-        location: point(-7.5898, 33.6), // ~3 km
+        location: point(-7.5898, 33.6),  
       },
       {
         nom: "Laboratoire Beta Ouest",
         adresse: "27 route de Rabat, Casablanca",
         client: clientBeta._id,
         secteur: secteurSud._id,
-        location: point(-7.65, 33.5731), // ~5,6 km
+        location: point(-7.65, 33.5731),  
       },
       {
         nom: "Site Beta Lointain",
         adresse: "Route de Settat, Casablanca",
         client: clientBeta._id,
         secteur: secteurEst._id,
-        location: point(-6.94, 33.5731), // ~60 km : exclu du rayon 50 km
+        location: point(-6.94, 33.5731),  
       },
     ]);
 
   const now = Date.now();
-  const d1 = new Date(minutesAvant(now, 24 * 60)); // 24 h
-  const d2 = new Date(minutesAvant(now, 20 * 60)); // 20 h
-  const d4 = new Date(minutesAvant(now, 12 * 60)); // 12 h
-  const d5 = new Date(minutesAvant(now, 8 * 60)); // 8 h
-  const d6 = new Date(minutesAvant(now, 6 * 60)); // 6 h
-  const d7 = new Date(minutesAvant(now, 4 * 60)); // 4 h
-  const d8 = new Date(minutesAvant(now, 3 * 60)); // 3 h
-  const d9 = new Date(minutesAvant(now, 2 * 60)); // 2 h
-  const d10 = new Date(minutesAvant(now, 1 * 60)); // 1 h
+  const d1 = new Date(minutesAvant(now, 24 * 60)); 
+  const d2 = new Date(minutesAvant(now, 20 * 60));  
+  const d4 = new Date(minutesAvant(now, 12 * 60));  
+  const d5 = new Date(minutesAvant(now, 8 * 60));  
+  const d6 = new Date(minutesAvant(now, 6 * 60));  
+  const d7 = new Date(minutesAvant(now, 4 * 60));  
+  const d8 = new Date(minutesAvant(now, 3 * 60));  
+  const d9 = new Date(minutesAvant(now, 2 * 60)); 
+  const d10 = new Date(minutesAvant(now, 1 * 60)); 
 
   console.log("[seed] Création des interventions...");
   await Intervention.create([
-    // ── Demandes ouvertes (client Alpha) ──────────────────────────────
-    {
+     {
       titre: "Fuite hydraulique sur presse",
       description: "Fuite visible au niveau du vérin principal de la presse.",
       client: clientAlpha._id,
@@ -192,8 +188,7 @@ async function seed() {
         },
       ],
     },
-    // ── Demandes ouvertes (client Beta) ───────────────────────────────
-    {
+     {
       titre: "Capteur de température HS",
       description: "La supervision affiche une température erronée.",
       client: clientBeta._id,
@@ -233,8 +228,7 @@ async function seed() {
       notes: [],
     },
 
-    // ── Mission affectée (client Alpha) ───────────────────────────────
-    {
+     {
       titre: "Remplacement d'un roulement",
       description: "Roulement bruyant à remplacer sur le convoyeur.",
       client: clientAlpha._id,
@@ -254,8 +248,7 @@ async function seed() {
       notes: [],
     },
 
-    // ── Mission en cours (client Alpha) ───────────────────────────────
-    {
+     {
       titre: "Révision du groupe froid",
       description: "Entretien complet du groupe froid de l'entrepôt.",
       client: clientAlpha._id,
@@ -286,8 +279,7 @@ async function seed() {
       ],
     },
 
-    // ── Missions terminées (30, 45 et 90 minutes) ─────────────────────
-    {
+     {
       titre: "Panne électrique atelier",
       description: "Disjoncteur général déclenché de façon répétée.",
       client: clientAlpha._id,

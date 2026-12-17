@@ -28,8 +28,7 @@ export function AuthProvider({ children }) {
       try {
         const response = await api.get("/auth/me");
 
-        // GET /auth/me renvoie directement le profil (sans enveloppe `user`).
-        setUser(response.data);
+         setUser(response.data);
         localStorage.setItem("user", JSON.stringify(response.data));
       } catch {
         localStorage.removeItem("token");
@@ -70,9 +69,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("user");
     setUser(null);
   };
-
-  // Recharge le profil courant (position, disponibilité, etc.) après une
-  // mise à jour côté API, sans attendre un rechargement de la page.
+ 
   const refreshUser = async () => {
     const response = await api.get("/auth/me");
     setUser(response.data);

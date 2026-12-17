@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-/**
- * Notification temporaire (confirmation ou information).
- * S'affiche dès qu'un `message` est fourni puis disparaît après `timeout` ms.
- */
+ 
 export default function Toast({
   message,
   type = "success",
@@ -11,9 +7,7 @@ export default function Toast({
   onClose,
 }) {
   const [visible, setVisible] = useState(Boolean(message));
-
-  // La référence évite de relancer le minuteur quand le parent re-rend
-  // (par exemple lorsqu'un deuxième toast est ajouté).
+ 
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {

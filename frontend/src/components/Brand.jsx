@@ -13,11 +13,7 @@ function BrandMark() {
     </span>
   );
 }
-
-/**
- * Identité GeoAssist. Avec `to`, le bloc est un lien ; sans `to`, un simple
- * élément décoratif (page de connexion).
- */
+ 
 export default function Brand({ to, compact = false }) {
   const contenu = (
     <>

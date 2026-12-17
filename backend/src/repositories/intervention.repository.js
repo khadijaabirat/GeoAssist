@@ -6,7 +6,7 @@ async function create(data) {
 }
 
 async function findById(id) {
-  return Intervention.findById(id)
+  return Intervention.findById(id).select("-titre")
     .populate("site", "nom adresse")
     .populate("client", "nom email")
     .populate("secteur", "code libelle actif")
@@ -20,13 +20,7 @@ async function findByIdRaw(id) {
 }
 
 async function findAll(filter = {}) {
-  const { client, secteur, ...restFilter } = filter;
-
-  const query = { ...restFilter };
-  if (client) query.client = client;
-  if (secteur) query.secteur = secteur;
-
-  return Intervention.find(query)
+  return Intervention.find(filter)
     .populate("site", "nom adresse")
     .populate("client", "nom email")
     .populate("secteur", "code libelle")
@@ -42,10 +36,7 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
         distanceField: "distance",
         maxDistance: distanceMax,
         spherical: true,
-        query: {
-          statut: "a_prendre_en_charge",
-          technicien: null,
-        },
+        query: { statut: "a_prendre_en_charge", technicien: null },
       },
     },
     { $limit: 5 },
@@ -57,12 +48,7 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
         as: "siteInfo",
       },
     },
-    {
-      $unwind: {
-        path: "$siteInfo",
-        preserveNullAndEmptyArrays: true,
-      },
-    },
+    { $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true } },
     {
       $lookup: {
         from: "secteurs",
@@ -71,12 +57,7 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
         as: "secteurInfo",
       },
     },
-    {
-      $unwind: {
-        path: "$secteurInfo",
-        preserveNullAndEmptyArrays: true,
-      },
-    },
+    { $unwind: { path: "$secteurInfo", preserveNullAndEmptyArrays: true } },
     {
       $project: {
         _id: 1,
@@ -85,16 +66,8 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
         statut: 1,
         dateCreation: 1,
         distance: { $divide: ["$distance", 1000] },
-        site: {
-          _id: "$siteInfo._id",
-          nom: "$siteInfo.nom",
-          adresse: "$siteInfo.adresse",
-        },
-        secteur: {
-          _id: "$secteurInfo._id",
-          code: "$secteurInfo.code",
-          libelle: "$secteurInfo.libelle",
-        },
+        site: { _id: "$siteInfo._id", nom: "$siteInfo.nom", adresse: "$siteInfo.adresse" },
+        secteur: { _id: "$secteurInfo._id", code: "$secteurInfo.code", libelle: "$secteurInfo.libelle" },
         location: 1,
       },
     },
@@ -102,9 +75,7 @@ async function findProches(longitude, latitude, distanceMax = 50000) {
 }
 
 async function estDansRayon(interventionId, longitude, latitude, distanceMax) {
-  if (!mongoose.isValidObjectId(interventionId)) {
-    return false;
-  }
+  if (!mongoose.isValidObjectId(interventionId)) return false;
 
   const result = await Intervention.aggregate([
     {
@@ -129,23 +100,10 @@ async function estDansRayon(interventionId, longitude, latitude, distanceMax) {
 
 async function prendreEnCharge(interventionId, technicienId) {
   return Intervention.findOneAndUpdate(
+    { _id: interventionId, statut: "a_prendre_en_charge", technicien: null },
     {
-      _id: interventionId,
-      statut: "a_prendre_en_charge",
-      technicien: null,
-    },
-    {
-      $set: {
-        technicien: technicienId,
-        statut: "affectee",
-      },
-      $push: {
-        historique: {
-          statut: "affectee",
-          date: new Date(),
-          auteur: technicienId,
-        },
-      },
+      $set: { technicien: technicienId, statut: "affectee" },
+      $push: { historique: { statut: "affectee", date: new Date(), auteur: technicienId } },
     },
     { new: true, runValidators: true }
   )
@@ -162,36 +120,19 @@ async function hasActiveMission(technicienId) {
 }
 
 async function changerStatut(interventionId, technicienId, nouveauStatut) {
-  const filtre = {
-    _id: interventionId,
-    technicien: technicienId,
-  };
+  const filtre = { _id: interventionId, technicien: technicienId };
 
-  if (nouveauStatut === "en_cours") {
-    filtre.statut = "affectee";
-  } else if (nouveauStatut === "terminee") {
-    filtre.statut = "en_cours";
-  }
+  if (nouveauStatut === "en_cours") filtre.statut = "affectee";
+  else if (nouveauStatut === "terminee") filtre.statut = "en_cours";
 
   const update = {
     $set: { statut: nouveauStatut },
-    $push: {
-      historique: {
-        statut: nouveauStatut,
-        date: new Date(),
-        auteur: technicienId,
-      },
-    },
+    $push: { historique: { statut: nouveauStatut, date: new Date(), auteur: technicienId } },
   };
 
-  if (nouveauStatut === "terminee") {
-    update.$set.dateCloture = new Date();
-  }
+  if (nouveauStatut === "terminee") update.$set.dateCloture = new Date();
 
-  return Intervention.findOneAndUpdate(filtre, update, {
-    new: true,
-    runValidators: true,
-  })
+  return Intervention.findOneAndUpdate(filtre, update, { new: true, runValidators: true })
     .populate("site", "nom adresse")
     .populate("secteur", "code libelle")
     .populate("technicien", "nom email");

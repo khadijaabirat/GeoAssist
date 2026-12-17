@@ -79,9 +79,7 @@ export default function ClientStatsPage() {
   }
 
   useEffect(() => {
-    chargerStats();
-    // Chargement initial uniquement : les mises à jour passent par le bouton.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    chargerStats(); 
   }, []);
 
   function handleSubmit(event) {

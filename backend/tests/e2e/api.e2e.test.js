@@ -1,11 +1,4 @@
-/**
- * Tests d'intégration HTTP de bout en bout.
- *
- * Un vrai serveur MongoDB est démarré en mémoire (mongodb-memory-server),
- * l'application Express est montée telle quelle et les endpoints sont
- * appelés avec supertest : routes, middlewares, services, repositories,
- * modèles et agrégations sont donc réellement exécutés.
- */
+ 
 const request = require("supertest");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
@@ -39,8 +32,7 @@ function auth(token) {
 
 beforeAll(async () => {
   mongod = await MongoMemoryServer.create({
-    // Le premier démarrage de mongod sur Windows dépasse les 10 s par défaut.
-    instance: { launchTimeout: 180000 },
+     instance: { launchTimeout: 180000 },
   });
   await mongoose.connect(mongod.getUri(), { dbName: "geoassist-e2e" });
   await Promise.all([
@@ -112,21 +104,21 @@ beforeEach(async () => {
       adresse: "12 rue des Palmiers",
       client: alpha._id,
       secteur: nord._id,
-      location: point(-7.5898, 33.5821), // ~1 km
+      location: point(-7.5898, 33.5821), 
     },
     {
       nom: "Usine Beta Nord",
       adresse: "3 zone industrielle",
       client: beta._id,
       secteur: sud._id,
-      location: point(-7.5898, 33.6), // ~3 km
+      location: point(-7.5898, 33.6),  
     },
     {
       nom: "Site Alpha Lointain",
       adresse: "Route de Settat",
       client: alpha._id,
       secteur: sud._id,
-      location: point(-6.94, 33.5731), // ~60 km
+      location: point(-6.94, 33.5731), 
     },
   ]);
 
@@ -471,9 +463,8 @@ describe("Proximité et prise en charge", () => {
   });
 
   test("GET /api/interventions/proches trie par distance et respecte le rayon", async () => {
-    await creerIntervention(ctx.siteProche); // ~1 km
-    // Le site moyen appartient à Beta : on crée sa demande avec le jeton Beta.
-    await request(app)
+    await creerIntervention(ctx.siteProche); 
+     await request(app)
       .post("/api/interventions")
       .set(auth(ctx.tokenBeta))
       .send({
@@ -482,8 +473,7 @@ describe("Proximité et prise en charge", () => {
         description: "Demande du client Beta sur son propre site.",
       });
 
-    // Site lointain (~60 km) soumis par Alpha.
-    await creerIntervention(ctx.siteLoin);
+     await creerIntervention(ctx.siteLoin);
 
     const res = await request(app)
       .get("/api/interventions/proches?rayon=10")

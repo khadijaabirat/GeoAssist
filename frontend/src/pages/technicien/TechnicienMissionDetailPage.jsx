@@ -104,8 +104,7 @@ export default function TechnicienMissionDetailPage() {
     try {
       const donnees = await ajouterNote(id, contenuNote.trim());
 
-      // La réponse contient les notes avec leurs auteurs peuplés.
-      setMission((courant) =>
+       setMission((courant) =>
         courant ? { ...courant, notes: donnees.notes } : donnees
       );
       setContenuNote("");

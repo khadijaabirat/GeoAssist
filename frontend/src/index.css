@@ -172,8 +172,7 @@ code {
   border-radius: 10px;
 }
 
-/* ── Barre latérale (navigation) ─────────────────────────────── */
-
+ 
 .sidebar {
   position: sticky;
   top: 0;

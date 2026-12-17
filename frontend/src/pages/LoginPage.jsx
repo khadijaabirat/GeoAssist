@@ -47,8 +47,7 @@ export default function LoginPage() {
       showToast(message, { type: flash?.type || "success" });
     }
 
-    // Évite de réafficher le message après un rafraîchissement.
-    if (location.state?.message) {
+     if (location.state?.message) {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate, showToast]);

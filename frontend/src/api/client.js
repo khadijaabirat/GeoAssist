@@ -16,9 +16,7 @@ function signalerErreur(message) {
     new CustomEvent("geoassist:error", { detail: message })
   );
 }
-
-// Le jeton est lu à chaque requête : l'en-tête reste correct même après un
-// rechargement de la page ou une connexion dans un autre onglet.
+ 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
 
@@ -42,14 +40,10 @@ api.interceptors.response.use(
           "Votre session a expiré, merci de vous reconnecter.",
           "info"
         );
-
-        // Laisse React Router faire la redirection : le message de session
-        // expirée peut ainsi s'afficher dans le toast global.
+ 
         window.dispatchEvent(new CustomEvent("geoassist:unauthorized"));
       }
-    } else if (error.response) {
-      // Les pages peuvent afficher leur propre message d'erreur pour éviter
-      // un doublon avec la bannière globale.
+    } else if (error.response) { 
       if (!error.config?.skipGlobalError) {
         signalerErreur(messageDErreur(error));
       }

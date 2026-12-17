@@ -35,13 +35,10 @@ export default function Layout() {
     return () => window.removeEventListener("geoassist:error", handleError);
   }, []);
 
-  // Ferme le tiroir mobile à chaque changement de page.
-  useEffect(() => {
+   useEffect(() => {
     setMenuOuvert(false);
   }, [location.pathname]);
-
-  // Échap ferme le tiroir, et le défilement de la page est bloqué tant qu'il
-  // est ouvert.
+ 
   useEffect(() => {
     if (!menuOuvert) return undefined;
 

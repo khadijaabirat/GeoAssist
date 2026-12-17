@@ -41,8 +41,7 @@ export default function TechnicienProximityPage() {
         setDisponible(Boolean(profil?.disponible));
       })
       .catch(() => {
-        // La position locale reste utilisée si le profil ne peut pas être
-        // rechargé ; l'API renverra un message explicite à la recherche.
+        
       })
       .finally(() => {
         if (!annule) setChargement(false);
@@ -51,8 +50,7 @@ export default function TechnicienProximityPage() {
     return () => {
       annule = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+   }, []);
 
   async function handleRecherche(event) {
     event.preventDefault();

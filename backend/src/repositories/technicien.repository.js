@@ -16,10 +16,7 @@ async function updateDisponibilite(technicienId, disponible) {
   ).select("-password");
 }
 
-/**
- * Verrou atomique garantissant qu'un technicien ne peut avoir qu'une seule
- * mission active, même en cas de prises en charge concurrentes.
- */
+ 
 async function acquerirVerrouMission(technicienId) {
   return User.findOneAndUpdate(
     { _id: technicienId, role: "technicien", missionActive: false },

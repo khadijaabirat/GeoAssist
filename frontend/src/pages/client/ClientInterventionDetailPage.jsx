@@ -68,9 +68,7 @@ export default function ClientInterventionDetailPage() {
 
     try {
       const donnees = await ajouterNote(id, contenuNote.trim());
-
-      // La réponse contient toutes les notes avec leurs auteurs peuplés :
-      // on conserve l'historique déjà chargé et on remplace les notes.
+ 
       setIntervention((courant) =>
         courant ? { ...courant, notes: donnees.notes } : donnees
       );

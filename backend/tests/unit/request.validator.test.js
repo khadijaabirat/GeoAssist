@@ -81,8 +81,7 @@ describe("Schémas Joi de validation des requêtes", () => {
     expect(resultat.error).toBeDefined();
     expect(premierMessage(resultat)).toMatch(/statut/i);
 
-    // Un filtre vide reste équivalent à « pas de filtre », comme avant Joi.
-    expect(
+     expect(
       interventionsQuerySchema.validate({ statut: "" }, OPTIONS).error
     ).toBeUndefined();
     expect(

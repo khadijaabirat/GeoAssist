@@ -3,8 +3,7 @@ const mongoose = require("mongoose");
 
 const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 
-router.get("/", (req, res) => {
-  res.json({
+router.get("/", (req, res) => {res.json({
     name: "GeoAssist API",
     version: "1.0.0",
     status: "ok",

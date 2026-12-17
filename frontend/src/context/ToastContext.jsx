@@ -11,11 +11,7 @@ import Toast from "../components/Toast.jsx";
 const ToastContext = createContext(null);
 
 let prochainId = 1;
-
-/**
- * Fournit des notifications globales accessibles depuis n'importe quelle page.
- * Les toasts s'empilent en haut à droite et disparaissent automatiquement.
- */
+ 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 

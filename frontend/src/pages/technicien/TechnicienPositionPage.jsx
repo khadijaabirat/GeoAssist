@@ -43,8 +43,7 @@ export default function TechnicienPositionPage() {
         setDisponible(Boolean(profil?.disponible));
       })
       .catch(() => {
-        // Le profil stocké localement reste affiché ; l'erreur sera visible
-        // au moment d'enregistrer une position.
+     
       })
       .finally(() => {
         if (!annule) setChargement(false);
@@ -53,8 +52,7 @@ export default function TechnicienPositionPage() {
     return () => {
       annule = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+   }, []);
 
   function utiliserMaPosition() {
     setErreur("");
